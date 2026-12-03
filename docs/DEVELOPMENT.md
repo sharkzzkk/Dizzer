@@ -1,10 +1,13 @@
-# Developing Sonar
+# Developing Dizzer
 
-Everything about building Sonar and finding your way around its code. For
+Everything about building Dizzer and finding your way around its code. For
 what the app does and how to install it, see the [README](../README.md)
 ([português](../README.md), [English](../README.en.md)).
 
 The project lives in [`src/`](../src/): every command below is run from there.
+
+> **Compatibility note:** the Android application ID and Kotlin namespace remain `dev.shark.sonar`. This legacy identifier is intentionally preserved so existing Dizzer installations can upgrade in place; source package paths therefore retain `dev/shark/sonar`. The Gradle property `sonar.allAbis` and the historical signing-key alias `sonar` are also retained for build and signing compatibility.
+
 This `docs/` folder, the READMEs and the licence sit at the repository root.
 
 - [Architecture](#architecture)
@@ -55,7 +58,7 @@ On the Spotify side the catalogue comes from the access point
 requests per application, and there is no streaming endpoint there at all. The
 Web API is used only where the access point has nothing to offer: search, the
 account's top tracks, the Connect device list and editing playlists. That is why
-Sonar asks you to register an application of your own.
+Dizzer asks you to register an application of your own.
 
 The player keeps no copy of the engine's state: `LibrespotPlayer` reports only
 what the engine has confirmed by event. That is why the seek bar never runs
@@ -126,10 +129,10 @@ every push to `main` that touches the app, and by hand: **Actions → Release �
 Run workflow**. A push that does not bump `versionName` replaces the APKs of
 the existing release; bump it to publish a new one.
 
-Each APK is uploaded twice: as `sonar-<version>-<abi>.apk`, and as
-`sonar-<abi>.apk` with no version in the name. The second kind is what the
+Each APK is uploaded twice: as `dizzer-<version>-<abi>.apk`, and as
+`dizzer-<abi>.apk` with no version in the name. The second kind is what the
 README links to, so
-`https://github.com/sharkzzkk/SONAR/releases/latest/download/sonar-universal.apk`
+`https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-universal.apk`
 always points at the newest release without editing the README. The in-app
 updater picks the first APK whose name contains the phone's ABI, then
 `universal`, so both copies are fine for it.

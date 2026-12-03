@@ -1,15 +1,15 @@
-# Sonar — request for packaging
+# Dizzer — request for packaging
 
-- Application ID: `dev.shark.sonar`
-- Source: https://github.com/sharkzzkk/SONAR
-- Releases: https://github.com/sharkzzkk/SONAR/releases
-- Issue tracker: https://github.com/sharkzzkk/SONAR/issues
+- Application ID: `dev.shark.sonar` (legacy package ID retained so existing Dizzer installations can upgrade in place)
+- Source: https://github.com/sharkzzkk/Dizzer
+- Releases: https://github.com/sharkzzkk/Dizzer/releases
+- Issue tracker: https://github.com/sharkzzkk/Dizzer/issues
 - License: GPL-3.0-or-later, with the lyrics view under AGPL-3.0 as documented
   in the upstream README. Please review the combined-work licensing.
 - Current release: 2.12.0 (versionCode 77)
 
-I am the upstream author and would like Sonar included in F-Droid.
-Sonar is an Android music client for Spotify Premium and YouTube Music with
+I am the upstream author and would like Dizzer included in F-Droid.
+Dizzer is an Android music client for Spotify Premium and YouTube Music with
 Liquid Glass UI, synced lyrics, Spotify Connect, local files, audio effects
 and a sleep timer. It does not require the official Spotify application for
 native playback. Android 8.0 or later is required.

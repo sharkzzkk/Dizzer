@@ -10,6 +10,8 @@ completed successfully with JDK 21 and Rust 1.97.1. This used existing local
 dependency caches and native outputs; it is not a clean buildserver test or a
 reproducibility check. Docker and fdroidserver are not installed on this host.
 
+> **Compatibility note:** `dev.shark.sonar` remains the legacy Android application ID so existing Dizzer installations can upgrade in place; it is not the user-facing app name.
+
 ## Listing
 
 English listing assets are in `src/fastlane/metadata/android/en-US`. The current

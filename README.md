@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/dizzer.png" width="120" alt="Dizzer">
+  <img src="docs/dizzer.svg" width="120" alt="Dizzer">
 </p>
 
 <h1 align="center">Dizzer</h1>

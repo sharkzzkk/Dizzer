@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/sonar.png" width="120" alt="Sonar">
+  <img src="docs/dizzer.svg" width="120" alt="Dizzer">
 </p>
 
-<h1 align="center">Sonar</h1>
+<h1 align="center">Dizzer</h1>
 
 <p align="center">
   An unofficial Android music client for <b>Spotify Premium</b> and <b>YouTube Music</b>,
@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sharkzzkk/SONAR/releases/latest/download/sonar-universal.apk"><b>⬇️ Download the APK (universal)</b></a>
+  <a href="https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-universal.apk"><b>⬇️ Download the APK (universal)</b></a>
   ·
-  <a href="https://github.com/sharkzzkk/SONAR/releases/latest/download/sonar-arm64-v8a.apk">arm64-v8a</a>
+  <a href="https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-arm64-v8a.apk">arm64-v8a</a>
   ·
-  <a href="https://github.com/sharkzzkk/SONAR/releases/latest/download/sonar-armeabi-v7a.apk">armeabi-v7a</a>
+  <a href="https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-armeabi-v7a.apk">armeabi-v7a</a>
 </p>
 
 <p align="center">
@@ -38,25 +38,27 @@
 
 ## Install
 
-1. Tap **[⬇️ Download the APK (universal)](https://github.com/sharkzzkk/SONAR/releases/latest/download/sonar-universal.apk)**.
+1. Tap **[⬇️ Download the APK (universal)](https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-universal.apk)**.
 2. Open the downloaded file and allow installs from unknown sources if Android asks.
-3. Open Sonar and pick where the music comes from.
+3. Open Dizzer and pick where the music comes from.
 
-Sonar needs **Android 8.0 or later**.
+Dizzer needs **Android 8.0 or later**.
 
 | File | Who it is for |
 | --- | --- |
-| [`sonar-universal.apk`](https://github.com/sharkzzkk/SONAR/releases/latest/download/sonar-universal.apk) | If you are not sure, take this one. Works on every phone, but it is larger. |
-| [`sonar-arm64-v8a.apk`](https://github.com/sharkzzkk/SONAR/releases/latest/download/sonar-arm64-v8a.apk) | Almost every phone from the last few years (64-bit). Includes Soloist. |
-| [`sonar-armeabi-v7a.apk`](https://github.com/sharkzzkk/SONAR/releases/latest/download/sonar-armeabi-v7a.apk) | Older 32-bit phones. No Soloist. |
+| [`dizzer-universal.apk`](https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-universal.apk) | If you are not sure, take this one. Works on every phone, but it is larger. |
+| [`dizzer-arm64-v8a.apk`](https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-arm64-v8a.apk) | Almost every phone from the last few years (64-bit). Includes Soloist. |
+| [`dizzer-armeabi-v7a.apk`](https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-armeabi-v7a.apk) | Older 32-bit phones. No Soloist. |
 
-Every version and its notes are on the [Releases](https://github.com/sharkzzkk/SONAR/releases) page.
+Every version and its notes are on the [Releases](https://github.com/sharkzzkk/Dizzer/releases) page.
 
-Prefer a store? Sonar is also on the Orion Store:
+Prefer a store? Dizzer is also on the Orion Store:
 
 [![Get it on Orion Store](https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png)](https://rookieenough.github.io/Orion-Data/redirect.html?id=sonar)
 
-Sonar updates itself: it checks for new releases and installs them from the
+The Orion Store listing still uses its legacy external identifier, `sonar`; this does not change the Dizzer name shown in the app.
+
+Dizzer updates itself: it checks for new releases and installs them from the
 settings. It is not on the Play Store and cannot be; see the
 [disclaimer](#disclaimer).
 
@@ -94,9 +96,9 @@ Run before the app has been opened, the command finds nothing to compile.
   lossless FLAC, mixed playlists with automix transitions, Spotify's DJ with
   its voice, Jams with friends, smart shuffle and volume normalisation. Pick it
   in Settings → Playback → Audio → Player; a short guide sets it up.
-- Downloaded songs and local files always play on librespot, and Sonar passes
+- Downloaded songs and local files always play on librespot, and Dizzer passes
   from one player to the other with a crossfade. If Soloist stops working,
-  Sonar goes back to librespot by itself.
+  Dizzer goes back to librespot by itself.
 
 ### Player
 
@@ -147,10 +149,10 @@ Run before the app has been opened, the command finds nothing to compile.
 
 ### Spotify extras
 
-- A **Connect** device, named after your phone with "(Sonar)": send playback
-  to Sonar from any other device, and control your other devices (queue,
+- A **Connect** device, named after your phone with "(Dizzer)": send playback
+  to Dizzer from any other device, and control your other devices (queue,
   skips, volume keys) from it. Moving playback between two phones running
-  Sonar takes the song, the queue and the position along.
+  Dizzer takes the song, the queue and the position along.
 - When the Web API refuses requests, likes, follows, the library, the home feed
   and playlist editing go through Spotify's own player services instead.
 - What your friends are listening to.
@@ -158,7 +160,7 @@ Run before the app has been opened, the command finds nothing to compile.
 - Song credits: performers, writers and producers.
 - What you play is saved to your listening history, as it would be anywhere
   else you listen.
-- Spotify links can open straight in Sonar.
+- Spotify links can open straight in Dizzer.
 
 ### Android Auto
 
@@ -178,7 +180,7 @@ Run before the app has been opened, the command finds nothing to compile.
 
 ## First launch
 
-Sonar first asks where the music should come from. You can change it later in
+Dizzer first asks where the music should come from. You can change it later in
 the settings.
 
 - **YouTube Music** plays straight away. Signing in with Google, from the
@@ -191,9 +193,9 @@ the settings.
 
 ## FAQ
 
-**Sonar does not appear in Android Auto.**
+**Dizzer does not appear in Android Auto.**
 Android Auto only lists apps installed from the Play Store. Turn on "Unknown
-sources" in Android Auto's developer settings and Sonar shows up.
+sources" in Android Auto's developer settings and Dizzer shows up.
 
 **Can I use a free Spotify account?**
 No. A free account can sign in, but Spotify only streams to a client like this
@@ -209,16 +211,16 @@ latest release, which is usually where the fix is.
 
 **The download link gives a 404.**
 This link only works once the repository is public and a release containing the
-APK has been published. Check [Releases](https://github.com/sharkzzkk/SONAR/releases)
-and [Actions](https://github.com/sharkzzkk/SONAR/actions): make the repository
+APK has been published. Check [Releases](https://github.com/sharkzzkk/Dizzer/releases)
+and [Actions](https://github.com/sharkzzkk/Dizzer/actions): make the repository
 public and run **Release → Run workflow** if there is no release containing
-`sonar-universal.apk`. A successful build without a published release does not
+`dizzer-universal.apk`. A successful build without a published release does not
 create a public download link.
 
 ## Disclaimer
 
-Sonar is not affiliated with, endorsed by or connected to Spotify or Google.
-Both sources are used on terms they do not offer: Sonar re-implements
+Dizzer is not affiliated with, endorsed by or connected to Spotify or Google.
+Both sources are used on terms they do not offer: Dizzer re-implements
 Spotify's protocol, which Spotify's Terms of Service forbid, and reads YouTube
 Music through the private endpoints its own web client uses. It cannot be
 published on the Play Store, and you use it at your own risk. There is no
@@ -230,7 +232,7 @@ This app was built using the source code of
 **[Lelonio/Square](https://github.com/Lelonio/Square)**. Full credit to the
 creators of that repository.
 
-Sonar is maintained by **Shark**.
+Dizzer is maintained by **Shark**.
 
 - **WhatsApp**: [+55 98 98156-4948](https://wa.me/5598981564948) for questions, feedback and bug reports. If the app closed or froze, attach a report from Settings → About → Save a report.
 
