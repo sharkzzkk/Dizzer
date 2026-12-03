@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/sonar.png" width="120" alt="Sonar">
+  <img src="docs/dizzer.png" width="120" alt="Dizzer">
 </p>
 
-<h1 align="center">Sonar</h1>
+<h1 align="center">Dizzer</h1>
 
 <p align="center">
   Cliente de música não oficial para Android: <b>Spotify Premium</b> e <b>YouTube Music</b>,
@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sharkzzkk/SONAR/releases/latest/download/sonar-universal.apk"><b>⬇️ Baixar o APK (universal)</b></a>
+  <a href="https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-universal.apk"><b>⬇️ Baixar o APK (universal)</b></a>
   ·
-  <a href="https://github.com/sharkzzkk/SONAR/releases/latest/download/sonar-arm64-v8a.apk">arm64-v8a</a>
+  <a href="https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-arm64-v8a.apk">arm64-v8a</a>
   ·
-  <a href="https://github.com/sharkzzkk/SONAR/releases/latest/download/sonar-armeabi-v7a.apk">armeabi-v7a</a>
+  <a href="https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-armeabi-v7a.apk">armeabi-v7a</a>
 </p>
 
 <p align="center">
@@ -38,25 +38,27 @@
 
 ## Instalação
 
-1. Toque em **[⬇️ Baixar o APK (universal)](https://github.com/sharkzzkk/SONAR/releases/latest/download/sonar-universal.apk)**.
+1. Toque em **[⬇️ Baixar o APK (universal)](https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-universal.apk)**.
 2. Abra o arquivo baixado e permita a instalação de fontes desconhecidas, se o Android pedir.
-3. Abra o Sonar e escolha de onde vem a música.
+3. Abra o Dizzer e escolha de onde vem a música.
 
 Requer **Android 8.0 ou superior**.
 
-Prefere uma loja? O Sonar também está na Orion Store:
+Prefere uma loja? O Dizzer também está na Orion Store:
 
 [![Baixar na Orion Store](https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png)](https://rookieenough.github.io/Orion-Data/redirect.html?id=sonar)
 
+A ficha da Orion Store ainda usa o identificador externo legado `sonar`. Isso não altera o nome Dizzer exibido no aplicativo.
+
 | Arquivo | Para quem |
 | --- | --- |
-| [`sonar-universal.apk`](https://github.com/sharkzzkk/SONAR/releases/latest/download/sonar-universal.apk) | Na dúvida, use este. Funciona em todos os celulares, mas é maior. |
-| [`sonar-arm64-v8a.apk`](https://github.com/sharkzzkk/SONAR/releases/latest/download/sonar-arm64-v8a.apk) | Quase todo celular dos últimos anos (64 bits). Inclui o Soloist. |
-| [`sonar-armeabi-v7a.apk`](https://github.com/sharkzzkk/SONAR/releases/latest/download/sonar-armeabi-v7a.apk) | Celulares antigos de 32 bits. Sem Soloist. |
+| [`dizzer-universal.apk`](https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-universal.apk) | Na dúvida, use este. Funciona em todos os celulares, mas é maior. |
+| [`dizzer-arm64-v8a.apk`](https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-arm64-v8a.apk) | Quase todo celular dos últimos anos (64 bits). Inclui o Soloist. |
+| [`dizzer-armeabi-v7a.apk`](https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-armeabi-v7a.apk) | Celulares antigos de 32 bits. Sem Soloist. |
 
-Todas as versões e as notas de cada uma estão em [Releases](https://github.com/sharkzzkk/SONAR/releases).
+Todas as versões e as notas de cada uma estão em [Releases](https://github.com/sharkzzkk/Dizzer/releases).
 
-O Sonar se atualiza sozinho: ele procura versões novas e instala pelo menu de
+O Dizzer se atualiza sozinho: ele procura versões novas e instala pelo menu de
 ajustes. Ele não está na Play Store e não pode estar; veja o [aviso legal](#aviso-legal).
 
 <details>
@@ -93,9 +95,9 @@ Rodado antes de abrir o app, o comando não encontra nada para compilar.
   com voz, Jams com amigos, shuffle inteligente e normalização de volume.
   Ative em Ajustes → Reprodução → Áudio → Player; um guia curto faz a
   configuração.
-- Músicas baixadas e arquivos locais sempre tocam no librespot, e o Sonar passa
+- Músicas baixadas e arquivos locais sempre tocam no librespot, e o Dizzer passa
   de um player para o outro com crossfade. Se o Soloist parar de funcionar, o
-  Sonar volta sozinho para o librespot.
+  Dizzer volta sozinho para o librespot.
 
 ### Player
 
@@ -148,10 +150,10 @@ Rodado antes de abrir o app, o comando não encontra nada para compilar.
 
 ### Extras do Spotify
 
-- Um dispositivo **Connect** com o nome do seu celular e "(Sonar)": mande a
-  reprodução para o Sonar de qualquer outro aparelho e controle seus outros
+- Um dispositivo **Connect** com o nome do seu celular e "(Dizzer)": mande a
+  reprodução para o Dizzer de qualquer outro aparelho e controle seus outros
   dispositivos (fila, pular, teclas de volume) por ele. Passar a reprodução
-  entre dois celulares com Sonar leva a música, a fila e a posição junto.
+  entre dois celulares com Dizzer leva a música, a fila e a posição junto.
 - Quando a Web API recusa pedidos, curtidas, seguidas, biblioteca, início e
   edição de playlists passam pelos serviços do próprio player do Spotify.
 - O que seus amigos estão ouvindo.
@@ -159,7 +161,7 @@ Rodado antes de abrir o app, o comando não encontra nada para compilar.
 - Créditos da música: intérpretes, compositores e produtores.
 - O que você ouve vai para o seu histórico, como em qualquer outro lugar onde
   você escuta.
-- Links do Spotify podem abrir direto no Sonar.
+- Links do Spotify podem abrir direto no Dizzer.
 
 ### Android Auto
 
@@ -179,7 +181,7 @@ Rodado antes de abrir o app, o comando não encontra nada para compilar.
 
 ## Primeiro uso
 
-O Sonar começa perguntando de onde a música deve vir. Dá para mudar depois nos
+O Dizzer começa perguntando de onde a música deve vir. Dá para mudar depois nos
 ajustes.
 
 - **YouTube Music** toca na hora. Entrar com o Google, nos ajustes, é opcional.
@@ -191,9 +193,9 @@ ajustes.
 
 ## Perguntas frequentes
 
-**O Sonar não aparece no Android Auto.**
+**O Dizzer não aparece no Android Auto.**
 O Android Auto só lista apps instalados pela Play Store. Ative "Fontes
-desconhecidas" nas opções de desenvolvedor do Android Auto e o Sonar aparece.
+desconhecidas" nas opções de desenvolvedor do Android Auto e o Dizzer aparece.
 
 **Posso usar uma conta gratuita do Spotify?**
 Não. Uma conta gratuita consegue entrar, mas o Spotify só transmite para um
@@ -209,16 +211,16 @@ para a última versão, que normalmente é onde está a correção.
 
 **O link de download deu erro 404.**
 Esse link só funciona depois que o repositório estiver público e houver uma
-release publicada com o APK. Confira [Releases](https://github.com/sharkzzkk/SONAR/releases)
-e [Actions](https://github.com/sharkzzkk/SONAR/actions): publique/torne público
+release publicada com o APK. Confira [Releases](https://github.com/sharkzzkk/Dizzer/releases)
+e [Actions](https://github.com/sharkzzkk/Dizzer/actions): publique/torne público
 o repositório e execute **Release → Run workflow** se ainda não houver uma
-release com `sonar-universal.apk`. Um build terminado sem uma release publicada
+release com `dizzer-universal.apk`. Um build terminado sem uma release publicada
 não cria um link de download público.
 
 ## Aviso legal
 
-O Sonar não é afiliado, apoiado nem conectado ao Spotify ou ao Google. As duas
-fontes são usadas de formas que elas não oferecem: o Sonar reimplementa o
+O Dizzer não é afiliado, apoiado nem conectado ao Spotify ou ao Google. As duas
+fontes são usadas de formas que elas não oferecem: o Dizzer reimplementa o
 protocolo do Spotify, o que os Termos de Serviço do Spotify proíbem, e lê o
 YouTube Music pelos endpoints privados que o próprio cliente web usa. Ele não
 pode ser publicado na Play Store e você o usa por sua conta e risco. Não há
@@ -230,7 +232,7 @@ Para fazer este app foi utilizado o código-fonte do projeto
 **[Lelonio/Square](https://github.com/Lelonio/Square)**. Todo o crédito aos
 criadores desse repositório.
 
-O Sonar é mantido por **Shark**.
+O Dizzer é mantido por **Shark**.
 
 - **WhatsApp**: [+55 98 98156-4948](https://wa.me/5598981564948) para dúvidas, sugestões e relatos de problemas. Se o app fechou ou travou, anexe um relatório em Ajustes → Sobre → Salvar um relatório.
 
