@@ -1,4 +1,4 @@
-Sonar is a free, open-source Android music client for Spotify Premium and YouTube Music, with a Liquid Glass interface.
+Dizzer is a free, open-source Android music client for Spotify Premium and YouTube Music, with a Liquid Glass interface.
 
 • Synced lyrics and Canvas
 • Spotify Connect
@@ -10,6 +10,6 @@ Sonar is a free, open-source Android music client for Spotify Premium and YouTub
 
 Spotify playback requires a Spotify Premium account. Setup instructions are included in the app. Some playback modes have different capabilities; audio effects are not available through Spotify Web Playback.
 
-Sonar uses proprietary Spotify and YouTube Music services. Optional Spotify Web Playback loads Spotify's official JavaScript SDK remotely in a WebView; it is not bundled in the APK. Sonar is not affiliated with Spotify or Google.
+Dizzer uses proprietary Spotify and YouTube Music services. Optional Spotify Web Playback loads Spotify's official JavaScript SDK remotely in a WebView; it is not bundled in the APK. Dizzer is not affiliated with Spotify or Google.
 
-Source, setup and feedback: https://github.com/sharkzzkk/SONAR
+Source, setup and feedback: https://github.com/sharkzzkk/Dizzer
