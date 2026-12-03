@@ -78,13 +78,17 @@ def main():
     save(store_icon, "../docs/dizzer.png")
     save(store_icon, "fastlane/metadata/android/en-US/images/icon.png")
 
+    colors_xml = [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        "<resources>",
+        '    <color name="ic_launcher_background">#000000</color>',
+        "</resources>",
+        "",
+    ]
     with open(f"{RES}/values/colors.xml", "w", encoding="utf-8") as output:
-        output.write(
-            '<?xml version="1.0" encoding="utf-8"?>\\n'
-            "<resources>\\n"
-            '    <color name="ic_launcher_background">#000000</color>\\n'
-            "</resources>\\n"
-        )
+        for line in colors_xml:
+            output.write(line)
+            output.write(chr(10))
     print("Generated Dizzer launcher, notification and store icons.")
 
 if __name__ == "__main__":

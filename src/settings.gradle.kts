@@ -33,6 +33,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Sonar"
+rootProject.name = "Dizzer"
 include(":app")
 include(":innertube")

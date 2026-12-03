@@ -38,7 +38,7 @@ import dev.shark.sonar.ui.theme.Ink
  * height and let it measure itself.
  */
 @Composable
-fun DizzerWordmark(
+fun SonarWordmark(
     height: Dp,
     modifier: Modifier = Modifier,
     color: Color = Ink,
@@ -98,7 +98,7 @@ fun AppLockup(
             AppPlate(iconSize, plate)
         }
         Spacer(Modifier.width(iconSize * 0.32f))
-        DizzerWordmark(nameHeight)
+        SonarWordmark(nameHeight)
     }
 }
 

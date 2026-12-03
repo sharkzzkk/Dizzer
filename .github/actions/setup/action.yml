@@ -71,3 +71,27 @@ runs:
         python3 -m pip install --user --disable-pip-version-check Pillow
         cd src
         python3 tools/icon.py
+
+    # Fail immediately if a generated Android resource is malformed or missing.
+    - name: Validate generated Dizzer resources
+      shell: bash
+      run: |
+        python3 - <<'PY'
+        import os
+        import xml.etree.ElementTree as ET
+
+        ET.parse("src/app/src/main/res/values/colors.xml")
+        required = [
+            "src/app/src/main/res/mipmap-mdpi/ic_launcher.png",
+            "src/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png",
+            "src/app/src/main/res/mipmap-mdpi/ic_launcher_background.png",
+            "src/app/src/main/res/drawable-nodpi/ic_app_mark.png",
+            "src/app/src/main/res/drawable-nodpi/ic_launcher_monochrome.png",
+            "docs/dizzer.png",
+            "src/fastlane/metadata/android/en-US/images/icon.png",
+        ]
+        missing = [path for path in required if not os.path.isfile(path)]
+        if missing:
+            raise SystemExit("Missing generated Dizzer assets: " + ", ".join(missing))
+        print("Generated Dizzer XML and icon assets are valid.")
+        PY
