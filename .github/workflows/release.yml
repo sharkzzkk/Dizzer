@@ -1,0 +1,132 @@
+name: Release
+
+# Builds the APKs and publishes them on a GitHub release, so the download
+# links in the README (.../releases/latest/download/sonar-universal.apk) work.
+#
+# It runs on its own after every push to main that changes the app, and by
+# hand from the Actions tab (Run workflow). A tag like v2.12.0 also works, as
+# long as it matches versionName in src/app/build.gradle.kts.
+#
+# The release is named after versionName (v2.12.0): a push that does not bump
+# the version replaces the APKs of that same release; bump versionName to
+# publish a new one.
+#
+# Signing: with the four SIGNING_* secrets set (Settings > Secrets and
+# variables > Actions) the APKs are signed with your own key, which is what
+# you want for anything you hand to people, because only an APK signed by the
+# same key installs over the previous one. Without the secrets the build still
+# works and signs with the debug key, so the link works from the first run, but
+# every build then has a different signature and an update will not install
+# over the app: uninstall first. See docs/DEVELOPMENT.md.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version
+        id: version
+        run: |
+          version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' src/app/build.gradle.kts)
+          if [ -z "$version" ]; then
+            echo "::error::versionName not found in src/app/build.gradle.kts"
+            exit 1
+          fi
+          echo "name=$version" >> "$GITHUB_OUTPUT"
+          # A tag that says one version over a build that says another would
+          # publish an update the app then offers again forever.
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match versionName $version"
+            exit 1
+          fi
+
+      - uses: ./.github/actions/setup
+
+      # The keystore goes to the runner's temporary directory, outside the
+      # checkout, and the runner is thrown away when the job ends. With no
+      # secrets there is no keystore.properties, and Gradle signs with the
+      # debug key.
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::warning::signing secrets not set: signing with the debug key. Updates will not install over a previous build."
+            exit 0
+          fi
+          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/sonar-release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/sonar-release.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > src/keystore.properties
+
+      - name: Build
+        working-directory: src
+        # Every ABI and the universal APK: see allAbis in app/build.gradle.kts.
+        run: ./gradlew :app:assembleRelease -Psonar.allAbis=true --stacktrace
+
+      # Every split is checked, and copied under the names the app and the
+      # README look for. The updater picks the APK naming the phone's ABI,
+      # then "universal"; the README links to the names without a version.
+      - name: Collect the APKs
+        run: |
+          set -o pipefail
+          mkdir -p dist
+          for abi in arm64-v8a armeabi-v7a universal; do
+            apk=src/app/build/outputs/apk/release/app-$abi-release.apk
+            [ -f "$apk" ] || { echo "::error::$apk was not built"; exit 1; }
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk"
+            cp "$apk" "dist/sonar-${{ steps.version.outputs.name }}-$abi.apk"
+            cp "$apk" "dist/sonar-$abi.apk"
+          done
+          ls -l dist
+
+      # arm64 first, and on its own: the updater in 2.4.2 and earlier takes
+      # the first APK it finds, every phone that has one of those is 64-bit,
+      # and gh uploads several files at once in no fixed order.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${{ steps.version.outputs.name }}"
+          tag="v$version"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" "dist/sonar-$version-arm64-v8a.apk" --clobber
+          else
+            gh release create "$tag" "dist/sonar-$version-arm64-v8a.apk" \
+              --target "$GITHUB_SHA" --title "Sonar $version" \
+              --notes "Sonar $version. Download \`sonar-universal.apk\` if you are not sure which one you need; \`sonar-arm64-v8a.apk\` is for almost every recent phone." \
+              --latest
+          fi
+          gh release upload "$tag" \
+            "dist/sonar-$version-armeabi-v7a.apk" "dist/sonar-$version-universal.apk" \
+            dist/sonar-arm64-v8a.apk dist/sonar-armeabi-v7a.apk dist/sonar-universal.apk \
+            --clobber
+          # Uploading assets to an existing release does not promote it.
+          # Always mark this build as latest so stable README URLs resolve.
+          gh release edit "$tag" --latest
+          echo "### Release $tag" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"

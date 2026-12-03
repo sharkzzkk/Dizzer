@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  The note alone in front, and the plate (flat black) as the background, filling
+  the whole shape, so whatever mask the launcher applies cuts the plate and
+  never a plate within it.
+
+  Both layers are generated from app/icon-src/icona.png by tools/icon.py.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+</adaptive-icon>
