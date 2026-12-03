@@ -28,9 +28,8 @@ import dev.shark.sonar.ui.theme.Ink
  * The name, drawn rather than typeset.
  *
  * One stroke width, right angles only, no curve anywhere. No font shipped
- * with Android says that — a bold sans still has round bowls on S and O and a
- * diagonal on R — and pulling in a display face for five letters costs more
- * than the five letters do.
+ * with Android says that — an ordinary display face does not match the angular ribbon mark — and pulling in a display face for five letters costs more
+ * than the six letters do.
  *
  * So the letterforms are polylines on a 6×10 grid: orthogonal segments,
  * square caps and joins.
@@ -39,7 +38,7 @@ import dev.shark.sonar.ui.theme.Ink
  * height and let it measure itself.
  */
 @Composable
-fun SonarWordmark(
+fun DizzerWordmark(
     height: Dp,
     modifier: Modifier = Modifier,
     color: Color = Ink,
@@ -47,8 +46,8 @@ fun SonarWordmark(
     Canvas(
         modifier
             .height(height)
-            // 5 glyphs on a 9.5-unit advance, over a 12-unit box.
-            .width(height * (5f * 9.5f / 12f)),
+            // 6 glyphs on an 8.5-unit advance, over a 12-unit box.
+            .width(height * (6f * 8.5f / 12f)),
     ) {
         val unit = size.height / 12f
         // The stroke stays near one unit and the advance well over the glyph
@@ -56,7 +55,7 @@ fun SonarWordmark(
         val stroke = unit * 1.15f
         val path = Path()
         GLYPHS.forEachIndexed { index, lines ->
-            val originX = index * 9.5f * unit + stroke / 2f
+            val originX = index * 8.5f * unit + stroke / 2f
             lines.forEach { points ->
                 points.forEachIndexed { at, (gx, gy) ->
                     val x = originX + gx * unit
@@ -99,7 +98,7 @@ fun AppLockup(
             AppPlate(iconSize, plate)
         }
         Spacer(Modifier.width(iconSize * 0.32f))
-        SonarWordmark(nameHeight)
+        DizzerWordmark(nameHeight)
     }
 }
 
@@ -166,7 +165,7 @@ fun AppPlate(
  * own mark — so what is used is the note alone, in the page's ink.
  *
  * Drawn from the same artwork the launcher icon came from — see
- * `app/icon-src/icona.png` and `tools/icon.py`.
+ * `app/icon-src/dizzer.svg` and `tools/icon.py`.
  */
 @Composable
 fun AppGlyph(size: Dp, modifier: Modifier = Modifier, tint: Color = Ink) {
@@ -178,22 +177,18 @@ fun AppGlyph(size: Dp, modifier: Modifier = Modifier, tint: Color = Ink) {
     )
 }
 
-/** S O N A R, as polylines on the grid described in [SonarWordmark]. */
+/** D I Z Z E R, as angular polylines on a 6×10 grid. */
 private val GLYPHS: List<List<List<Pair<Float, Float>>>> = listOf(
-    // S
-    listOf(listOf(6f to 0f, 0f to 0f, 0f to 5f, 6f to 5f, 6f to 10f, 0f to 10f)),
-    // O: a closed box.
-    listOf(listOf(0f to 0f, 6f to 0f, 6f to 10f, 0f to 10f, 0f to 0f)),
-    // N: an arch, open at the bottom.
-    listOf(listOf(0f to 10f, 0f to 0f, 6f to 0f, 6f to 10f)),
-    // A: the apex is a corner, not a point.
-    listOf(
-        listOf(0f to 10f, 0f to 0f, 6f to 0f, 6f to 10f),
-        listOf(0f to 6f, 6f to 6f),
-    ),
-    // R: the leg comes straight down instead of splaying.
-    listOf(
-        listOf(0f to 10f, 0f to 0f, 6f to 0f, 6f to 5f, 0f to 5f),
-        listOf(3f to 5f, 3f to 10f),
-    ),
+    // D
+    listOf(listOf(0f to 0f, 4.5f to 0f, 6f to 1.5f, 6f to 8.5f, 4.5f to 10f, 0f to 10f, 0f to 0f)),
+    // I
+    listOf(listOf(0f to 0f, 6f to 0f), listOf(3f to 0f, 3f to 10f), listOf(0f to 10f, 6f to 10f)),
+    // Z
+    listOf(listOf(0f to 0f, 6f to 0f, 6f to 3f, 0f to 7f, 0f to 10f, 6f to 10f)),
+    // Z
+    listOf(listOf(0f to 0f, 6f to 0f, 6f to 3f, 0f to 7f, 0f to 10f, 6f to 10f)),
+    // E
+    listOf(listOf(6f to 0f, 0f to 0f, 0f to 10f, 6f to 10f), listOf(0f to 5f, 5f to 5f)),
+    // R
+    listOf(listOf(0f to 10f, 0f to 0f, 6f to 0f, 6f to 5f, 0f to 5f), listOf(3f to 5f, 6f to 10f)),
 )

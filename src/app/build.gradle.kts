@@ -15,11 +15,9 @@ plugins {
  * one. Add "x86_64" for the emulator and "armeabi-v7a" for pre-2015 hardware.
  */
 /**
- * Every ABI a release ships, with a universal APK besides, only when asked:
- * `-Psonar.allAbis=true`, which both GitHub workflows pass (release and the
- * build on every push), so GitHub always makes all three APKs. A build here is
- * arm64 alone, which is every phone this is run on, and the Rust engine and
- * Bungee built once instead of twice.
+ * CI builds the 64-bit and 32-bit native libraries and packages one universal
+ * APK. The release workflow publishes only that universal installer, so users
+ * download one file that works on both 32-bit and 64-bit Android devices.
  */
 val allAbis = (findProperty("sonar.allAbis") as String?)?.toBoolean() == true
 val nativeAbis = if (allAbis) listOf("arm64-v8a", "armeabi-v7a") else listOf("arm64-v8a")
@@ -59,8 +57,8 @@ android {
         minSdk = 26
         // soloist-android spike: 28 lets the app execute what it downloads.
         targetSdk = 35
-        versionCode = 77
-        versionName = "2.12.0"
+        versionCode = 78
+        versionName = "2.12.1"
         buildConfigField("boolean", "VERBOSE_LOG", "false")
         buildConfigField("boolean", "GLASS_FLAGS", "false")
 

@@ -12,14 +12,14 @@
     <!-- Required from API 33 for the playback notification to be visible. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!--
-      Sonar updates itself: it re-implements Spotify's protocol, so the Play
+      Dizzer updates itself: it re-implements Spotify's protocol, so the Play
       Store is out and its own releases are the only channel there is. The user
       still confirms every install in Android's own dialog.
     -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!--
-      Reading the audio already on the phone. Sonar hands downloading to
+      Reading the audio already on the phone. Dizzer hands downloading to
       another app, so what comes back is an ordinary file in the media store
       rather than anything this app placed. Audio only: the newer permission
       exists so a music player does not have to ask to see photographs.

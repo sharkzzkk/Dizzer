@@ -88,17 +88,16 @@ cd src
 ```
 
 The `cargoBuild` task cross-compiles the core and copies the `.so` files into
-`app/src/main/jniLibs`. A local build makes the `arm64-v8a` APK alone; to get
-the same three APKs a release has (arm64, 32-bit and universal), pass
-`-Psonar.allAbis=true`.
+`app/src/main/jniLibs`. A local build makes the `arm64-v8a` APK alone. The release workflow builds the additional 32-bit native libraries to assemble one universal APK; `-Psonar.allAbis=true` enables all ABI variants for local testing.
 
 Tests: `./gradlew :app:testDebugUnitTest`.
 
 Tools that regenerate assets are run from `src/` too, and write into `../docs`:
 
 ```bash
-python3 tools/icon.py            # every icon resource, from app/icon-src/icona.png
-python3 tools/social-preview.py  # docs/social-preview.png
+python3 -m pip install --user Pillow  # once, for icon generation
+python3 tools/icon.py            # every launcher/notification icon, from app/icon-src/dizzer.png
+python3 tools/social-preview.py  # docs/social-preview.png (macOS font required)
 ```
 
 ## Signing a release build
@@ -122,20 +121,13 @@ keyPassword=…
 
 ## Releases and the download link
 
-`.github/workflows/release.yml` builds the three APKs (arm64, 32-bit and
-universal) and publishes them on a GitHub release called `v<versionName>`
-(`versionName` lives in `src/app/build.gradle.kts`). It runs by itself after
-every push to `main` that touches the app, and by hand: **Actions → Release →
-Run workflow**. A push that does not bump `versionName` replaces the APKs of
-the existing release; bump it to publish a new one.
+The release workflow assembles the ABI variants and publishes exactly one file:
+`dizzer-universal.apk`. That single APK works across 32-bit and 64-bit Android
+devices. Before uploading, the workflow removes existing APK attachments from
+the target release so reruns cannot leave duplicate ABI or versioned packages.
+The release tag is `v<versionName>`; a new version name creates a fresh release.
+The in-app updater uses the same universal APK.
 
-Each APK is uploaded twice: as `dizzer-<version>-<abi>.apk`, and as
-`dizzer-<abi>.apk` with no version in the name. The second kind is what the
-README links to, so
-`https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-universal.apk`
-always points at the newest release without editing the README. The in-app
-updater picks the first APK whose name contains the phone's ABI, then
-`universal`, so both copies are fine for it.
 
 If the link gives a 404, the workflow has not finished (or failed): check the
 **Actions** tab, and that **Releases** on the repository page lists a release

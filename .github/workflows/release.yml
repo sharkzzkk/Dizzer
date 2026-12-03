@@ -4,10 +4,10 @@ name: Release
 # links in the README (.../releases/latest/download/dizzer-universal.apk) work.
 #
 # It runs on its own after every push to main that changes the app, and by
-# hand from the Actions tab (Run workflow). A tag like v2.12.0 also works, as
+# hand from the Actions tab (Run workflow). A tag like v2.12.1 also works, as
 # long as it matches versionName in src/app/build.gradle.kts.
 #
-# The release is named after versionName (v2.12.0): a push that does not bump
+# The release is named after versionName (v2.12.1): a push that does not bump
 # the version replaces the APKs of that same release; bump versionName to
 # publish a new one.
 #
@@ -33,7 +33,7 @@ permissions:
 
 concurrency:
   group: release
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   apk:
@@ -85,48 +85,51 @@ jobs:
 
       - name: Build
         working-directory: src
-        # Every ABI and the universal APK: see allAbis in app/build.gradle.kts.
         run: ./gradlew :app:assembleRelease -Psonar.allAbis=true --stacktrace
 
-      # Every split is checked, and copied under the names the app and the
-      # README look for. The updater picks the APK naming the phone's ABI,
-      # then "universal"; the README links to the names without a version.
-      - name: Collect the APKs
+      - name: Collect the universal APK
         run: |
-          set -o pipefail
+          set -euo pipefail
           mkdir -p dist
-          for abi in arm64-v8a armeabi-v7a universal; do
-            apk=src/app/build/outputs/apk/release/app-$abi-release.apk
-            [ -f "$apk" ] || { echo "::error::$apk was not built"; exit 1; }
-            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk"
-            cp "$apk" "dist/dizzer-${{ steps.version.outputs.name }}-$abi.apk"
-            cp "$apk" "dist/dizzer-$abi.apk"
-          done
-          ls -l dist
+          apk=src/app/build/outputs/apk/release/app-universal-release.apk
+          [ -f "$apk" ] || { echo "::error::$apk was not built"; exit 1; }
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk"
+          cp "$apk" dist/dizzer-universal.apk
+          ls -lh dist
 
-      # arm64 first, and on its own: the updater in 2.4.2 and earlier takes
-      # the first APK it finds, every phone that has one of those is 64-bit,
-      # and gh uploads several files at once in no fixed order.
-      - name: Publish the release
+      # Remove previous/duplicate APK attachments so the release has exactly one installer.
+      - name: Publish one universal APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           version="${{ steps.version.outputs.name }}"
           tag="v$version"
-          if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" "dist/dizzer-$version-arm64-v8a.apk" --clobber
-          else
-            gh release create "$tag" "dist/dizzer-$version-arm64-v8a.apk" \
-              --target "$GITHUB_SHA" --title "Dizzer $version" \
-              --notes "Dizzer $version. Download \`dizzer-universal.apk\` if you are not sure which one you need; \`dizzer-arm64-v8a.apk\` is for almost every recent phone." \
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" \
+              --title "Dizzer $version" \
+              --notes "Dizzer $version. One universal APK for Android devices." \
               --latest
           fi
-          gh release upload "$tag" \
-            "dist/dizzer-$version-armeabi-v7a.apk" "dist/dizzer-$version-universal.apk" \
-            dist/dizzer-arm64-v8a.apk dist/dizzer-armeabi-v7a.apk dist/dizzer-universal.apk \
-            --clobber
-          # Uploading assets to an existing release does not promote it.
-          # Always mark this build as latest so stable README URLs resolve.
+          while IFS= read -r asset; do
+            [ -n "$asset" ] || continue
+            gh release delete-asset "$tag" "$asset" --yes
+          done < <(gh release view "$tag" --json assets --jq '.assets[].name')
+          gh release upload "$tag" dist/dizzer-universal.apk --clobber
           gh release edit "$tag" --latest
+
+          # Clean older releases too: retain at most one universal APK per tag.
+          while IFS= read -r old_tag; do
+            [ "$old_tag" = "$tag" ] && continue
+            kept=""
+            while IFS= read -r asset; do
+              [[ "$asset" == *.apk ]] || continue
+              if [[ "$asset" == *universal.apk ]] && [ -z "$kept" ]; then
+                kept="$asset"
+                continue
+              fi
+              gh release delete-asset "$old_tag" "$asset" --yes
+            done < <(gh release view "$old_tag" --json assets --jq '.assets[].name')
+          done < <(gh release list --limit 100 --json tagName --jq '.[].tagName')
           echo "### Release $tag" >> "$GITHUB_STEP_SUMMARY"
           echo "https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"

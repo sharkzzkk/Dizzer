@@ -23,15 +23,16 @@ OUT = "../docs/social-preview.png"
 
 HELV = "/System/Library/Fonts/HelveticaNeue.ttc"
 
-# S O N A R, straight from GLYPHS in Wordmark.kt.
+# D I Z Z E R, straight from GLYPHS in Wordmark.kt.
 GLYPHS = [
-    [[(6, 0), (0, 0), (0, 5), (6, 5), (6, 10), (0, 10)]],
-    [[(0, 0), (6, 0), (6, 10), (0, 10), (0, 0)]],
-    [[(0, 10), (0, 0), (6, 0), (6, 10)]],
-    [[(0, 10), (0, 0), (6, 0), (6, 10)], [(0, 6), (6, 6)]],
-    [[(0, 10), (0, 0), (6, 0), (6, 5), (0, 5)], [(3, 5), (3, 10)]],
+    [[(0, 0), (4.5, 0), (6, 1.5), (6, 8.5), (4.5, 10), (0, 10), (0, 0)]],  # D
+    [[(0, 0), (6, 0)], [(3, 0), (3, 10)], [(0, 10), (6, 10)]],  # I
+    [[(0, 0), (6, 0), (6, 3), (0, 7), (0, 10), (6, 10)]],  # Z
+    [[(0, 0), (6, 0), (6, 3), (0, 7), (0, 10), (6, 10)]],  # Z
+    [[(6, 0), (0, 0), (0, 10), (6, 10)], [(0, 5), (5, 5)]],  # E
+    [[(0, 10), (0, 0), (6, 0), (6, 5), (0, 5)], [(3, 5), (6, 10)]],  # R
 ]
-ADVANCE = 9.5   # units between glyph origins
+ADVANCE = 8.5   # units between glyph origins
 BOX = 12.0      # units of the wordmark's own height
 
 
@@ -90,7 +91,7 @@ mark_width = ADVANCE * len(GLYPHS) * (mark_height / BOX)
 gap = 28
 row = icon_size + gap + mark_width
 x0 = (W - row) / 2
-icon = Image.open("../docs/sonar.png").convert("RGBA").resize((icon_size, icon_size), Image.LANCZOS)
+icon = Image.open("../docs/dizzer.png").convert("RGBA").resize((icon_size, icon_size), Image.LANCZOS)
 im.paste(icon, (round(x0), 40), icon)
 draw_wordmark(im, x0 + icon_size + gap, 40 + (icon_size - 44 * 1.2) / 2, height=mark_height, color=INK)
 

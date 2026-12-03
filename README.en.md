@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/dizzer.svg" width="120" alt="Dizzer">
+  <img src="docs/dizzer.png" width="120" alt="Dizzer">
 </p>
 
 <h1 align="center">Dizzer</h1>
@@ -10,11 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-universal.apk"><b>⬇️ Download the APK (universal)</b></a>
-  ·
-  <a href="https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-arm64-v8a.apk">arm64-v8a</a>
-  ·
-  <a href="https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-armeabi-v7a.apk">armeabi-v7a</a>
+  <a href="https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-universal.apk"><b>⬇️ Download the universal APK</b></a>
 </p>
 
 <p align="center">
@@ -44,19 +40,8 @@
 
 Dizzer needs **Android 8.0 or later**.
 
-| File | Who it is for |
-| --- | --- |
-| [`dizzer-universal.apk`](https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-universal.apk) | If you are not sure, take this one. Works on every phone, but it is larger. |
-| [`dizzer-arm64-v8a.apk`](https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-arm64-v8a.apk) | Almost every phone from the last few years (64-bit). Includes Soloist. |
-| [`dizzer-armeabi-v7a.apk`](https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-armeabi-v7a.apk) | Older 32-bit phones. No Soloist. |
+Dizzer publishes one universal APK for both 32-bit and 64-bit Android phones. Every version and its notes are on the [Releases](https://github.com/sharkzzkk/Dizzer/releases) page.
 
-Every version and its notes are on the [Releases](https://github.com/sharkzzkk/Dizzer/releases) page.
-
-Prefer a store? Dizzer is also on the Orion Store:
-
-[![Get it on Orion Store](https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png)](https://rookieenough.github.io/Orion-Data/redirect.html?id=sonar)
-
-The Orion Store listing still uses its legacy external identifier, `sonar`; this does not change the Dizzer name shown in the app.
 
 Dizzer updates itself: it checks for new releases and installs them from the
 settings. It is not on the Play Store and cannot be; see the
@@ -202,8 +187,7 @@ No. A free account can sign in, but Spotify only streams to a client like this
 one with Premium. YouTube Music works with no account at all.
 
 **Soloist is not offered in the settings.**
-Soloist runs only on 64-bit phones. Install the `arm64-v8a` or the universal
-APK; the `armeabi-v7a` one has no Soloist.
+Soloist runs only on 64-bit phones. The universal APK includes the required components and enables Soloist on supported devices.
 
 **YouTube Music search works, but songs do not play.**
 YouTube changes how its streams are served every so often. Update to the
