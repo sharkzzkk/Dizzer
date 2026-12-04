@@ -18,7 +18,7 @@ mod state;
 
 /// LOCAL PATCH: whether this device keeps out of the account's device lists.
 ///
-/// Sonar plays through Spotify's own player (Soloist) when the listener
+/// Dizzer plays through Spotify's own player (Soloist) when the listener
 /// chooses it, and that is a Connect device of its own: with this one listed
 /// too, every other client showed the phone twice. Hidden, it still plays
 /// (downloads, from their files) and still sends Connect commands; it is only
@@ -28,7 +28,7 @@ pub static HIDE_DEVICE: std::sync::atomic::AtomicBool = std::sync::atomic::Atomi
 /// LOCAL PATCH: whether this device's song plays on after it lets the
 /// account's playback go.
 ///
-/// Sonar hands a song ending on this device to Soloist (another Connect
+/// Dizzer hands a song ending on this device to Soloist (another Connect
 /// device of the same phone) a crossfade's length before its end, and the two
 /// are meant to dissolve into each other. Stopped as Soloist took over, and
 /// moved on to the very song Soloist was starting, the song was cut off

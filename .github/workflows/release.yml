@@ -85,7 +85,7 @@ jobs:
 
       - name: Build
         working-directory: src
-        run: ./gradlew :app:assembleRelease -Psonar.allAbis=true --stacktrace
+        run: ./gradlew :app:assembleRelease -Pdizzer.allAbis=true --stacktrace
 
       - name: Collect the universal APK
         run: |

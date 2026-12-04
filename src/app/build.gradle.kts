@@ -19,7 +19,7 @@ plugins {
  * APK. The release workflow publishes only that universal installer, so users
  * download one file that works on both 32-bit and 64-bit Android devices.
  */
-val allAbis = (findProperty("sonar.allAbis") as String?)?.toBoolean() == true
+val allAbis = (findProperty("dizzer.allAbis") as String?)?.toBoolean() == true
 val nativeAbis = if (allAbis) listOf("arm64-v8a", "armeabi-v7a") else listOf("arm64-v8a")
 
 /** NDK used for both AGP and the Cargo cross-build; keep the two in step. */
@@ -47,12 +47,12 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "dev.shark.sonar"
+    namespace = "dev.shark.dizzer"
     compileSdk = 37
     ndkVersion = ndkVersionForCargo
 
     defaultConfig {
-        applicationId = "dev.shark.sonar"
+        applicationId = "dev.shark.dizzer"
         // cpal's Android host is AAudio, which the ndk crate gates at API 26.
         minSdk = 26
         // soloist-android spike: 28 lets the app execute what it downloads.
@@ -139,7 +139,7 @@ android {
             // only view there is of a page that came back in the wrong shape.
             buildConfigField("boolean", "VERBOSE_LOG", "true")
             // The glass's switches from adb, to measure one against the other
-            // without a build each: see SonarApplication.
+            // without a build each: see DizzerApplication.
             buildConfigField("boolean", "GLASS_FLAGS", "true")
             // The real key when there is one: a build signed with a different
             // key than the copy already on the phone cannot replace it, and
@@ -172,7 +172,7 @@ android {
 
     buildFeatures {
         compose = true
-        // Off by default since AGP 8; SonarApplication reads BuildConfig.DEBUG.
+        // Off by default since AGP 8; DizzerApplication reads BuildConfig.DEBUG.
         buildConfig = true
     }
 
@@ -193,7 +193,7 @@ android {
     packaging {
         // The Rust cdylib is already stripped by the release profile; letting
         // Gradle re-strip it with the wrong tool breaks the arm64 build.
-        jniLibs.keepDebugSymbols += "**/libsonarcore.so"
+        jniLibs.keepDebugSymbols += "**/libdizzercore.so"
         // Patched glibc and friends go in byte for byte.
         jniLibs.keepDebugSymbols += "**/libsq*.so"
         // Extracted to the native library dir at install, where Soloist's

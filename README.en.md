@@ -55,7 +55,7 @@ the interface is noticeably slower. To do it straight away, open the app once
 and give it a few seconds, then run this with the phone connected:
 
 ```bash
-adb shell cmd package compile -m speed-profile -f dev.shark.sonar
+adb shell cmd package compile -m speed-profile -f dev.shark.dizzer
 ```
 
 Run before the app has been opened, the command finds nothing to compile.
@@ -252,6 +252,6 @@ lives in [`src/`](src/).
 GPL-3.0-or-later. See [LICENSE](LICENSE).
 
 The lyrics view,
-[`LyricsView.kt`](src/app/src/main/java/dev/shark/sonar/ui/player/LyricsView.kt),
+[`LyricsView.kt`](src/app/src/main/java/dev/shark/dizzer/ui/player/LyricsView.kt),
 is ported from Spicy Lyrics and stays under AGPL-3.0, combined with the rest as
 section 13 of both licences allows.

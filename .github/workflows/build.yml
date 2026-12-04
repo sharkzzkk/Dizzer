@@ -28,7 +28,7 @@ jobs:
       # local build makes arm64 alone; see allAbis in app/build.gradle.kts.
       - name: Build
         working-directory: src
-        run: ./gradlew :app:assembleDev -Psonar.allAbis=true --stacktrace
+        run: ./gradlew :app:assembleDev -Pdizzer.allAbis=true --stacktrace
 
       - uses: actions/upload-artifact@v7
         with:

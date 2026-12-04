@@ -6,7 +6,7 @@ what the app does and how to install it, see the [README](../README.md)
 
 The project lives in [`src/`](../src/): every command below is run from there.
 
-> **Compatibility note:** the Android application ID and Kotlin namespace remain `dev.shark.sonar`. This legacy identifier is intentionally preserved so existing Dizzer installations can upgrade in place; source package paths therefore retain `dev/shark/sonar`. The Gradle property `sonar.allAbis` and the historical signing-key alias `sonar` are also retained for build and signing compatibility.
+> **Compatibility note:** the Android application ID and Kotlin namespace remain `dev.shark.dizzer`. This legacy identifier is intentionally preserved so existing Dizzer installations can upgrade in place; source package paths therefore retain `dev/shark/dizzer`. The Gradle property `dizzer.allAbis` and the historical signing-key alias `dizzer` are also retained for build and signing compatibility.
 
 This `docs/` folder, the READMEs and the licence sit at the repository root.
 
@@ -88,7 +88,7 @@ cd src
 ```
 
 The `cargoBuild` task cross-compiles the core and copies the `.so` files into
-`app/src/main/jniLibs`. A local build makes the `arm64-v8a` APK alone. The release workflow builds the additional 32-bit native libraries to assemble one universal APK; `-Psonar.allAbis=true` enables all ABI variants for local testing.
+`app/src/main/jniLibs`. A local build makes the `arm64-v8a` APK alone. The release workflow builds the additional 32-bit native libraries to assemble one universal APK; `-Pdizzer.allAbis=true` enables all ABI variants for local testing.
 
 Tests: `./gradlew :app:testDebugUnitTest`.
 
@@ -107,15 +107,15 @@ beside the project, and with the debug key otherwise. The file and the keystore
 are both ignored by git and must stay that way.
 
 ```bash
-keytool -genkey -v -keystore sonar-release.jks -keyalg RSA \
-        -keysize 2048 -validity 10000 -alias sonar
+keytool -genkey -v -keystore dizzer-release.jks -keyalg RSA \
+        -keysize 2048 -validity 10000 -alias dizzer
 ```
 
 ```properties
 # keystore.properties, never commit this
-storeFile=sonar-release.jks
+storeFile=dizzer-release.jks
 storePassword=…
-keyAlias=sonar
+keyAlias=dizzer
 keyPassword=…
 ```
 
@@ -141,14 +141,14 @@ does not install over the app already on a phone. To fix that, make one key
 and keep it:
 
 ```bash
-keytool -genkey -v -keystore sonar-release.jks -keyalg RSA \
-        -keysize 2048 -validity 10000 -alias sonar
-base64 -w0 sonar-release.jks    # macOS: base64 -i sonar-release.jks
+keytool -genkey -v -keystore dizzer-release.jks -keyalg RSA \
+        -keysize 2048 -validity 10000 -alias dizzer
+base64 -w0 dizzer-release.jks    # macOS: base64 -i dizzer-release.jks
 ```
 
 Then add four secrets under **Settings → Secrets and variables → Actions**:
 `SIGNING_KEYSTORE_BASE64` (the output above), `SIGNING_STORE_PASSWORD`,
-`SIGNING_KEY_ALIAS` (`sonar`) and `SIGNING_KEY_PASSWORD`. Keep the `.jks` file
+`SIGNING_KEY_ALIAS` (`dizzer`) and `SIGNING_KEY_PASSWORD`. Keep the `.jks` file
 somewhere safe: lose it and no later build can update the installed apps.
 
 ## Notes for anyone reading the code

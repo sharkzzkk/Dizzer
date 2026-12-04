@@ -6,28 +6,28 @@
 # adding a call across the boundary.
 
 # native fn declarations resolved against this class
--keepclasseswithmembernames class dev.shark.sonar.nativecore.NativeBridge {
+-keepclasseswithmembernames class dev.shark.dizzer.nativecore.NativeBridge {
     native <methods>;
 }
 
 # called from the engine's event pump (native/src/engine.rs)
--keep class dev.shark.sonar.nativecore.NativeEvents { *; }
--keep class * implements dev.shark.sonar.nativecore.NativeEvents { *; }
+-keep class dev.shark.dizzer.nativecore.NativeEvents { *; }
+-keep class * implements dev.shark.dizzer.nativecore.NativeEvents { *; }
 
 # start / stop / write, called from the audio sink (native/src/sink.rs)
--keep class dev.shark.sonar.playback.AudioOutput { *; }
+-keep class dev.shark.dizzer.playback.AudioOutput { *; }
 
 # kotlinx.serialization generates serializers reflectively from these.
 -keepattributes *Annotation*, InnerClasses
 -dontnote kotlinx.serialization.**
--keepclassmembers class dev.shark.sonar.data.** {
+-keepclassmembers class dev.shark.dizzer.data.** {
     *** Companion;
     kotlinx.serialization.KSerializer serializer(...);
 }
 
 # Retrofit keeps generic signatures on its interface methods.
 -keepattributes Signature, RuntimeVisibleAnnotations
--keep,allowobfuscation interface dev.shark.sonar.data.SpotifyApi
+-keep,allowobfuscation interface dev.shark.dizzer.data.SpotifyApi
 
 # NewPipeExtractor carries Rhino, which is a JavaScript engine written for the
 # JVM: it references java.beans, javax.script and jdk.dynalink, none of which
@@ -53,8 +53,8 @@
 
 # Resolved by name from app/src/main/cpp/stretch.cpp, whose JNI symbols embed
 # the fully qualified class name.
--keepclasseswithmembernames class dev.shark.sonar.playback.Stretcher { native <methods>; }
--keep class dev.shark.sonar.playback.Stretcher { *; }
+-keepclasseswithmembernames class dev.shark.dizzer.playback.Stretcher { native <methods>; }
+-keep class dev.shark.dizzer.playback.Stretcher { *; }
 
 # Preserve readable line numbers and stack traces in release builds
 -renamesourcefileattribute SourceFile

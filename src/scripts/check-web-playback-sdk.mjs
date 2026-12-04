@@ -5,7 +5,7 @@ const html=fs.readFileSync('app/src/main/assets/websdk/player.html','utf8');
 const script=html.match(/<script>([\s\S]*)<\/script>/)[1];
 async function env({eme=true,secure=true,probe=false,reject=false}={}) {
  const events=[],tokens=[],scripts=[],calls=[],listeners={}; let options;
- const context={SonarSdk:{event:s=>events.push(JSON.parse(s)),token:id=>tokens.push(id)},
+ const context={DizzerSdk:{event:s=>events.push(JSON.parse(s)),token:id=>tokens.push(id)},
   navigator:eme?{requestMediaKeySystemAccess:async()=>{if(reject)throw Error()}}:{},
   isSecureContext:secure,
   document:{createElement:()=>({}),head:{appendChild:s=>scripts.push(s)}},

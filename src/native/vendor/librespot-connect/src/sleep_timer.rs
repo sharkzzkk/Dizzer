@@ -3,7 +3,7 @@
 //! Spotify's apps do not keep a sleep timer for a Connect device themselves:
 //! they send `set_sleep_timer` to it, and read back from its published state
 //! whether one is running and when it ends. The timer itself is the app's
-//! (Sonar's own SleepTimer), so it is the same one whichever device set it:
+//! (Dizzer's own SleepTimer), so it is the same one whichever device set it:
 //! a request is handed to the app through [on_request], and the app says what
 //! is running through [set], which goes out with every state this device puts.
 //!

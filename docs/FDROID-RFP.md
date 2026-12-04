@@ -1,6 +1,6 @@
 # Dizzer — request for packaging
 
-- Application ID: `dev.shark.sonar` (legacy package ID retained so existing Dizzer installations can upgrade in place)
+- Application ID: `dev.shark.dizzer` (legacy package ID retained so existing Dizzer installations can upgrade in place)
 - Source: https://github.com/sharkzzkk/Dizzer
 - Releases: https://github.com/sharkzzkk/Dizzer/releases
 - Issue tracker: https://github.com/sharkzzkk/Dizzer/issues

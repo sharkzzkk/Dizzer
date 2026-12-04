@@ -1,4 +1,4 @@
-# Baseline Profile for Sonar
+# Baseline Profile for Dizzer
 # Pre-compiles critical code ahead of time (AOT) to eliminate JIT pauses,
 # reduce cold-start latency, and maintain 60-120 FPS during initial gestures.
 #
@@ -12,19 +12,19 @@
 # same numbers a warm run gives. These rules ship that head start.
 
 # 1. Preload application and UI classes
-Ldev/shark/sonar/**;
+Ldev/shark/dizzer/**;
 
 # 2. Jetpack Compose UI methods with complete signatures (Composer, bitmask, and return types)
 # Explicit signature with parameters and types ensures the AOT compiler does not silently discard the profile.
-HSPLdev/shark/sonar/ui/**;->*(**Landroidx/compose/runtime/Composer;*)V
-HSPLdev/shark/sonar/ui/**;->*(**Landroidx/compose/runtime/Composer;I)V
-HSPLdev/shark/sonar/ui/**;->*(**Landroidx/compose/runtime/Composer;II)V
-HSPLdev/shark/sonar/ui/**;->*(Landroidx/compose/runtime/Composer;I)V
-HSPLdev/shark/sonar/ui/**;->*(Landroidx/compose/runtime/Composer;II)V
-HSPLdev/shark/sonar/ui/**;->*(**Landroidx/compose/runtime/Composer;*)Lkotlin/Unit;
-HSPLdev/shark/sonar/ui/**;->*(**Landroidx/compose/runtime/Composer;*)**
+HSPLdev/shark/dizzer/ui/**;->*(**Landroidx/compose/runtime/Composer;*)V
+HSPLdev/shark/dizzer/ui/**;->*(**Landroidx/compose/runtime/Composer;I)V
+HSPLdev/shark/dizzer/ui/**;->*(**Landroidx/compose/runtime/Composer;II)V
+HSPLdev/shark/dizzer/ui/**;->*(Landroidx/compose/runtime/Composer;I)V
+HSPLdev/shark/dizzer/ui/**;->*(Landroidx/compose/runtime/Composer;II)V
+HSPLdev/shark/dizzer/ui/**;->*(**Landroidx/compose/runtime/Composer;*)Lkotlin/Unit;
+HSPLdev/shark/dizzer/ui/**;->*(**Landroidx/compose/runtime/Composer;*)**
 
 # 3. Whole UI, playback, and data layers
-HSPLdev/shark/sonar/ui/**;->*(**)**
-HSPLdev/shark/sonar/playback/**;->*(**)**
-HSPLdev/shark/sonar/data/**;->*(**)**
+HSPLdev/shark/dizzer/ui/**;->*(**)**
+HSPLdev/shark/dizzer/playback/**;->*(**)**
+HSPLdev/shark/dizzer/data/**;->*(**)**

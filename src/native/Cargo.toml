@@ -1,11 +1,11 @@
 [package]
-name = "sonarcore"
+name = "dizzercore"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.81"
 
 [lib]
-name = "sonarcore"
+name = "dizzercore"
 crate-type = ["cdylib"]
 
 [dependencies]

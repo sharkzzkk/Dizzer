@@ -10,7 +10,7 @@ completed successfully with JDK 21 and Rust 1.97.1. This used existing local
 dependency caches and native outputs; it is not a clean buildserver test or a
 reproducibility check. Docker and fdroidserver are not installed on this host.
 
-> **Compatibility note:** `dev.shark.sonar` remains the legacy Android application ID so existing Dizzer installations can upgrade in place; it is not the user-facing app name.
+> **Compatibility note:** `dev.shark.dizzer` remains the legacy Android application ID so existing Dizzer installations can upgrade in place; it is not the user-facing app name.
 
 ## Listing
 
@@ -57,6 +57,6 @@ existing documentation.
 - https://f-droid.org/docs/Anti-Features/
 
 After the review questions and build checks are resolved, submit a merge
-request to fdroid/fdroiddata with `metadata/dev.shark.sonar.yml` and the
+request to fdroid/fdroiddata with `metadata/dev.shark.dizzer.yml` and the
 verified build instructions. Upstream metadata must be present in the chosen
 release tag; the existing v2.4.5 tag predates these listing files.

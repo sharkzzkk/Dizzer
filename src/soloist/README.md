@@ -47,8 +47,8 @@ glibc's `LD_PRELOAD` and `LD_AUDIT` are passed as `SQ_LD_PRELOAD` and
 own linker, which starts the launcher, does not act on them.
 
 Environment: `GLIBC_TUNABLES=glibc.pthread.rseq=0`, `SSL_CERT_FILE`, `HOME`,
-`TMPDIR`, and for the audio `SONAR__PCM_FIFO`, `SONAR__XFADE_MS`,
-`SONAR__XFADE_MAX_MS`, `SONAR__XFADE_FLAG`, `SONAR__XFADE_CONF`. These environment names are legacy native-bridge protocol keys and remain unchanged for compatibility.
+`TMPDIR`, and for the audio `DIZZER__PCM_FIFO`, `DIZZER__XFADE_MS`,
+`DIZZER__XFADE_MAX_MS`, `DIZZER__XFADE_FLAG`, `DIZZER__XFADE_CONF`. These environment names are legacy native-bridge protocol keys and remain unchanged for compatibility.
 
 ## glibc patches
 
@@ -80,9 +80,9 @@ little-endian length, the payload):
 
 `SoloistAudio` reads them into Dizzer's own AudioOutput, so the equaliser,
 karaoke, reverb, speed and pitch apply. Crossfades are made here: Dizzer writes
-the dissolve length to the `SONAR__XFADE_FLAG` file before a skip, and the
+the dissolve length to the `DIZZER__XFADE_FLAG` file before a skip, and the
 stream keeps what was ahead of the old song to fade under the new one.
-`SONAR__XFADE_CONF` names a file (`<ms kept ahead> <dissolve ms>`) read again
+`DIZZER__XFADE_CONF` names a file (`<ms kept ahead> <dissolve ms>`) read again
 each second, so a change of the crossfade or skip fade needs no new run of
 Soloist; the environment's values stand until it exists.
 
