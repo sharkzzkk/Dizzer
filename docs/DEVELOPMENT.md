@@ -135,16 +135,27 @@ with the APKs.
 
 ### Signing with your own key (do this once)
 
-With no secrets the workflow signs with the debug key, so the link works from
-the first run, but every build then gets a different signature and an update
-does not install over the app already on a phone. To fix that, make one key
-and keep it:
+The release workflow now refuses to publish unless a persistent signing
+key is configured. This is essential: hosted CI runners are disposable, so a
+debug key generated on one run is not the key from the next run. Android
+rejects an APK signed with a different certificate as an update.
+
+Create one release key and keep a secure backup. Do not regenerate it for a
+future version: losing it means existing installations signed with it cannot
+be updated in place.
 
 ```bash
 keytool -genkey -v -keystore dizzer-release.jks -keyalg RSA \
         -keysize 2048 -validity 10000 -alias dizzer
 base64 -w0 dizzer-release.jks    # macOS: base64 -i dizzer-release.jks
 ```
+
+**One-time migration warning:** releases previously built by CI without these
+secrets were signed by temporary debug keys. They cannot be re-signed to match
+an APK already installed on a phone. For the first install signed by this
+persistent key, back up anything important, uninstall the old Dizzer once, and
+then install the newly signed APK. After that, future releases made with this
+same key can update in place.
 
 Then add four secrets under **Settings → Secrets and variables → Actions**:
 `SIGNING_KEYSTORE_BASE64` (the output above), `SIGNING_STORE_PASSWORD`,

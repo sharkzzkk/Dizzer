@@ -11,13 +11,10 @@ name: Release
 # the version replaces the APKs of that same release; bump versionName to
 # publish a new one.
 #
-# Signing: with the four SIGNING_* secrets set (Settings > Secrets and
-# variables > Actions) the APKs are signed with your own key, which is what
-# you want for anything you hand to people, because only an APK signed by the
-# same key installs over the previous one. Without the secrets the build still
-# works and signs with the debug key, so the link works from the first run, but
-# every build then has a different signature and an update will not install
-# over the app: uninstall first. See docs/DEVELOPMENT.md.
+# Signing is mandatory for releases. A debug keystore is generated per hosted
+# runner, so debug-signed APKs from separate runs cannot update each other.
+# Configure the four SIGNING_* secrets before running this workflow.
+# See docs/DEVELOPMENT.md.
 on:
   push:
     branches: [main]
@@ -60,10 +57,10 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      # The keystore goes to the runner's temporary directory, outside the
-      # checkout, and the runner is thrown away when the job ends. With no
-      # secrets there is no keystore.properties, and Gradle signs with the
-      # debug key.
+      # The keystore is written outside the checkout and the hosted runner is
+      # discarded after the job. Never publish an APK with its disposable
+      # debug keystore: Android rejects it as an update to an app signed by
+      # any other key.
       - name: Signing key
         env:
           KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
@@ -71,11 +68,14 @@ jobs:
           KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           if [ -z "$KEYSTORE" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::warning::signing secrets not set: signing with the debug key. Updates will not install over a previous build."
-            exit 0
+            echo "::error::Release signing is not configured. Add SIGNING_KEYSTORE_BASE64, SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS and SIGNING_KEY_PASSWORD in Settings > Secrets and variables > Actions. Refusing to publish a debug-signed APK."
+            exit 1
           fi
           echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/dizzer-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/dizzer-release.jks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          
           {
             echo "storeFile=$RUNNER_TEMP/dizzer-release.jks"
             echo "storePassword=$STORE_PASSWORD"
