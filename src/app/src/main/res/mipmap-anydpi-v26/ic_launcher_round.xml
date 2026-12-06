@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-  The complete supplied logo is shown on its original white background.
+  The original black mark has transparent margins over the white background,
+  so Android can apply its circular mask without a square inset.
 
   Icon layers are resized from app/icon-src/dizzer.jpg by tools/icon.py.
 -->
