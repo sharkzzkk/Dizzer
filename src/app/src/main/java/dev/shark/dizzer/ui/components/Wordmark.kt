@@ -157,10 +157,9 @@ fun AppPlate(
 }
 
 /**
- * The supplied logo artwork, shown with its original colours and background.
+ * The supplied logo's white mark, shown without its black background plate.
  *
- * This painter uses the same image as the launcher and store listing. Do not
- * tint it: doing so would replace the black artwork and white background.
+ * Do not tint it: the artwork is already white, matching the launcher mark.
  *
  * See `app/icon-src/dizzer.jpg` and `tools/icon.py`.
  */

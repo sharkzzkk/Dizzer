@@ -2,8 +2,8 @@
 
 Run from src/: python3 tools/icon.py
 Requires Pillow. The source JPEG remains the unchanged logo. Launcher artwork
-uses its black mark with the white page removed only from the transparent
-foreground layer, so Android's circular/squircle mask does not show a square tile.
+uses its white mark with the black page removed only from the transparent
+foreground layer, while the adaptive-icon background remains black.
 """
 import os
 from PIL import Image, ImageDraw
@@ -34,14 +34,14 @@ def centre(image, size, background=(0, 0, 0, 0)):
 
 
 def extract_mark(source):
-    """Make white page transparent and crop whitespace for icon-safe sizing."""
+    """Make the black page transparent and crop the white mark for icon-safe sizing."""
     gray = source.convert("L")
-    alpha = gray.point(lambda value: 0 if 255 - value < 12 else 255 - value)
+    alpha = gray.point(lambda value: 0 if value < 12 else value)
     bounds = alpha.getbbox()
     if not bounds:
         raise RuntimeError("Dizzer source logo contains no visible mark")
     alpha = alpha.crop(bounds)
-    mark = Image.new("RGBA", alpha.size, (0, 0, 0, 0))
+    mark = Image.new("RGBA", alpha.size, (255, 255, 255, 0))
     mark.putalpha(alpha)
     return mark
 
@@ -62,7 +62,7 @@ def main():
         foreground_size = round(SAFE_MARK_DP * factor)
         foreground = centre(fit_height(mark, foreground_size), canvas_size)
         save(foreground, f"{mipmap}/ic_launcher_foreground.png")
-        save(Image.new("RGBA", (canvas_size, canvas_size), (255, 255, 255, 255)),
+        save(Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 255)),
              f"{mipmap}/ic_launcher_background.png")
 
         legacy_size = round(LEGACY_DP * factor)
@@ -96,14 +96,14 @@ def main():
     colors_xml = [
         '<?xml version="1.0" encoding="utf-8"?>',
         "<resources>",
-        '    <color name="ic_launcher_background">#FFFFFF</color>',
+        '    <color name="ic_launcher_background">#000000</color>',
         "</resources>",
     ]
     with open(f"{RES}/values/colors.xml", "w", encoding="utf-8") as output:
         for line in colors_xml:
             output.write(line)
             output.write(chr(10))
-    print("Generated mask-safe Dizzer icons from the unchanged supplied logo.")
+    print("Generated mask-safe Dizzer icons from the supplied white-on-black logo.")
 
 
 if __name__ == "__main__":
