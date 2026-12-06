@@ -1,7 +1,7 @@
-"""Build all Dizzer artwork from the exact logo supplied for the app.
+"""Build all Dizzer artwork from the supplied dragon-and-D logo.
 
 Run from src/: python3 tools/icon.py
-Requires Pillow. The source contains the five interlocking white ribbons on black.
+Requires Pillow. The source is a white monochrome mark on a black background.
 """
 import os
 from PIL import Image, ImageDraw

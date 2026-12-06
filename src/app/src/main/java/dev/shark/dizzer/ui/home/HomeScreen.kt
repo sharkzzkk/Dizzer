@@ -1432,22 +1432,36 @@ private fun QuickPickRow(track: CatalogTrack, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.105f),
+                        Color.White.copy(alpha = 0.035f),
+                    ),
+                ),
+            )
             .pressable(onClick)
-            .padding(vertical = 6.dp, horizontal = 4.dp),
+            .padding(vertical = 8.dp, horizontal = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Artwork(
             url = track.artworkUrl,
             title = track.name,
-            modifier = Modifier.size(52.dp),
-            corner = 10.dp,
-            decodeSize = 52.dp,
+            modifier = Modifier.size(56.dp),
+            corner = 13.dp,
+            decodeSize = 56.dp,
         )
-        Column(Modifier.padding(start = 12.dp)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(start = 12.dp, end = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
             Text(
                 track.name,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1457,6 +1471,19 @@ private fun QuickPickRow(track: CatalogTrack, onClick: () -> Unit) {
                 color = InkDim,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Box(
+            Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                "▶",
+                style = MaterialTheme.typography.labelSmall,
+                color = Ink,
             )
         }
     }

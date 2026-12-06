@@ -83,6 +83,12 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > src/keystore.properties
 
+      - name: Generate app artwork
+        working-directory: src
+        run: |
+          python3 -m pip install --user Pillow
+          python3 tools/icon.py
+
       - name: Build
         working-directory: src
         run: ./gradlew :app:assembleRelease -Pdizzer.allAbis=true --stacktrace
