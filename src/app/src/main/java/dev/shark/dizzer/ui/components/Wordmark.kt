@@ -157,18 +157,15 @@ fun AppPlate(
 }
 
 /**
- * The app's mark with no plate under it.
+ * The supplied logo artwork, shown with its original colours and background.
  *
- * The launcher icon is a tile: artwork on a coloured square, because that is
- * what a launcher draws. On a page of the app itself there is nothing for a
- * tile to sit on — it reads as a sticker of the icon rather than as the app's
- * own mark — so what is used is the note alone, in the page's ink.
+ * This painter uses the same image as the launcher and store listing. Do not
+ * tint it: doing so would replace the black artwork and white background.
  *
- * Drawn from the same artwork the launcher icon came from — see
- * `app/icon-src/dizzer.svg` and `tools/icon.py`.
+ * See `app/icon-src/dizzer.jpg` and `tools/icon.py`.
  */
 @Composable
-fun AppGlyph(size: Dp, modifier: Modifier = Modifier, tint: Color = Ink) {
+fun AppGlyph(size: Dp, modifier: Modifier = Modifier, tint: Color = Color.Unspecified) {
     Icon(
         painter = painterResource(R.drawable.ic_app_mark),
         contentDescription = null,

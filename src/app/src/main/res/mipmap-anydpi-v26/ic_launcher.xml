@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-  The note alone in front, and the plate (flat black) as the background, filling
-  the whole shape, so whatever mask the launcher applies cuts the plate and
-  never a plate within it.
+  The complete supplied logo is shown on its original white background.
 
-  Both layers are generated from app/icon-src/icona.png by tools/icon.py.
+  Icon layers are resized from app/icon-src/dizzer.jpg by tools/icon.py.
 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@mipmap/ic_launcher_background" />

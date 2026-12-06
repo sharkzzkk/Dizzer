@@ -96,7 +96,7 @@ Tools that regenerate assets are run from `src/` too, and write into `../docs`:
 
 ```bash
 python3 -m pip install --user Pillow  # once, for icon generation
-python3 tools/icon.py            # every launcher/notification icon, from app/icon-src/dizzer.png
+python3 tools/icon.py            # every launcher/notification icon, from app/icon-src/dizzer.jpg
 python3 tools/social-preview.py  # docs/social-preview.png (macOS font required)
 ```
 
