@@ -48,6 +48,18 @@ open class DizzerWidget : AppWidgetProvider() {
      */
     class Tile : DizzerWidget()
 
+    /** Compact one-row player preset. */
+    class Mini : DizzerWidget()
+
+    /** Full-width one-row player preset. */
+    class Player : DizzerWidget()
+
+    /** Player with room for the recent playlist strip. */
+    class Mix : DizzerWidget()
+
+    /** Album-art-first square preset. */
+    class Square : DizzerWidget()
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context)
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
@@ -131,8 +143,14 @@ open class DizzerWidget : AppWidgetProvider() {
         fun refresh(context: Context) {
             val app = context.applicationContext
             val manager = AppWidgetManager.getInstance(app)
-            val ids = manager.getAppWidgetIds(ComponentName(app, DizzerWidget::class.java)) +
-                manager.getAppWidgetIds(ComponentName(app, Tile::class.java))
+            val ids = listOf(
+                DizzerWidget::class.java,
+                Tile::class.java,
+                Mini::class.java,
+                Player::class.java,
+                Mix::class.java,
+                Square::class.java,
+            ).flatMap { provider -> manager.getAppWidgetIds(ComponentName(app, provider)).toList() }.toIntArray()
             if (ids.isEmpty()) return
             drawing?.cancel()
             drawing = scope.launch {
