@@ -540,7 +540,11 @@ fun PlayerScreen(
     // The official SDK mixes its own audio: no effects or karaoke reach it.
     val sdkPlayback by dev.shark.dizzer.playback.websdk.WebSdkRecovery.inUse.collectAsStateWithLifecycle()
     LaunchedEffect(sdkPlayback) {
-        if (sdkPlayback && panel == PlayerPanel.EFFECTS) panel = PlayerPanel.NONE
+        // The official SDK owns its audio mix, so neither the effects nor the
+        // vocal-removal panel can affect it. Close either panel on hand-off.
+        if (sdkPlayback && panel in setOf(PlayerPanel.EFFECTS, PlayerPanel.VOCALS)) {
+            panel = PlayerPanel.NONE
+        }
     }
 
     /** Bumped to open the karaoke control; see KaraokeDial. */
