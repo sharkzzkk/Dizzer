@@ -1,11 +1,16 @@
 package dev.shark.dizzer.playback
 
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.Arrays
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 
 /**
@@ -27,6 +32,20 @@ import kotlin.math.sin
  * degrees off centre survives, cymbals survive, and so does most of what the
  * voice's reverb throws to the sides.
  *
+ * The centre is *subtracted*, not used as a gain for both channels. If L and R
+ * are written as a centre C = (L + R) / 2 and a side S = (L - R) / 2, then
+ * scaling both channels by a gain would scale S too, and the instruments would
+ * duck along with the voice. Removing `amount * C` from each channel leaves S
+ * exactly where it was: only what the two channels have in common goes.
+ *
+ * The pipeline is deliberate about its own time. A frame can only be judged
+ * once it is whole, so the wet signal necessarily trails the input by one
+ * window. That delay is a FIFO pre-filled with silence, not a hole punched in
+ * the output whenever a packet does not happen to fill it: the same number of
+ * samples always comes out as went in, at a constant offset. Resetting the
+ * extractor at a stream boundary empties the FIFO, so no tail of the previous
+ * track can be heard over the next one.
+ *
  * References: Rickard, "The DUET blind source separation algorithm" (2007);
  * Yilmaz & Rickard, "Blind separation of speech mixtures via time-frequency
  * masking" (2004). The masking here is soft rather than binary, because a
@@ -39,14 +58,27 @@ import kotlin.math.sin
 class CentreExtractor {
 
     private var rate = 0
+
+    /** Interleaved stereo samples waiting for a whole analysis window. */
     private var input = FloatArray(0)
+
+    /** Overlap-add accumulator, aligned with [input]. */
     private var overlap = FloatArray(0)
-    private var done = FloatArray(0)
+
+    /**
+     * Finished wet samples waiting to be played, already delayed by one
+     * window. Pre-filled with [LATENCY_SAMPLES] zeros by [begin].
+     */
+    private var out = FloatArray(LATENCY_SAMPLES)
+
+    /** Samples used in [input]. */
     private var pending = 0
+
+    /** Samples waiting in [out]. */
     private var ready = 0
 
-    private val real = FloatArray(WINDOW)
-    private val imaginary = FloatArray(WINDOW)
+    private var scratch = ShortArray(0)
+
     private val leftReal = FloatArray(WINDOW)
     private val leftImaginary = FloatArray(WINDOW)
     private val rightReal = FloatArray(WINDOW)
@@ -61,105 +93,136 @@ class CentreExtractor {
     /** Delay this adds, in frames: one window, since a frame is only whole once. */
     val latencyFrames: Int get() = WINDOW
 
+    /**
+     * Throws away every queued sample, including the delay line.
+     *
+     * Called when the effect is switched off and at stream boundaries. It keeps
+     * the allocated arrays: this may run on the audio thread, and reserving
+     * memory there is exactly what causes a dropout.
+     */
+    @Synchronized
     fun reset() {
-        input = FloatArray(0)
-        overlap = FloatArray(0)
-        done = FloatArray(0)
+        rate = 0
         pending = 0
         ready = 0
-        rate = 0
+        Arrays.fill(input, 0f)
+        Arrays.fill(overlap, 0f)
+        Arrays.fill(out, 0f)
     }
 
     /**
      * The same, for audio arriving as bytes.
      *
      * Interleaved 16-bit stereo only: there is nothing to compare in one
-     * channel, and no other depth reaches either of this app's outputs.
+     * channel, and no other depth reaches either of this app's outputs. The
+     * caller's buffer position and byte order are left untouched.
      */
+    @Synchronized
     fun apply(
-        data: java.nio.ByteBuffer,
+        data: ByteBuffer,
         sizeInBytes: Int,
         channels: Int,
         sampleRate: Int,
         amount: Float,
     ) {
-        if (amount <= 0f || channels != 2 || sizeInBytes < 4) return
+        if (amount <= 0f || !amount.isFinite() || channels != 2 ||
+            sampleRate <= 0 || sizeInBytes < 4 || sizeInBytes > data.remaining()
+        ) return
+
         val frames = sizeInBytes / 4
+        if (frames <= 0) return
         if (scratch.size < frames * 2) scratch = ShortArray(frames * 2)
 
-        val at = data.position()
-        val shorts = data.order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+        val shorts = data.duplicate().order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
         shorts.get(scratch, 0, frames * 2)
-        process(scratch, frames, sampleRate, amount)
+        processInternal(scratch, frames, sampleRate, amount)
         shorts.position(0)
         shorts.put(scratch, 0, frames * 2)
-        data.position(at)
     }
-
-    private var scratch = ShortArray(0)
 
     /**
      * Rewrites [pcm] in place: interleaved stereo, 16-bit, [frames] frames.
      *
-     * The audio comes back a window late — a frame cannot be judged until it is
-     * whole — so the first ninety milliseconds after this is switched on are
-     * the tail of what came before it. Nothing else in the app is delayed with
-     * it, which is why the position on screen is left alone: ninety
-     * milliseconds is under the threshold where a lyric line looks early.
+     * The same number of frames comes back as went in, one window later. While
+     * the delay line is being filled the output is silence; that is the
+     * effect's own latency, not a gap between packets.
      */
+    @Synchronized
     fun process(pcm: ShortArray, frames: Int, sampleRate: Int, amount: Float) {
-        if (frames <= 0) return
-        val samples = frames * 2
-        if (sampleRate != rate) {
-            rate = sampleRate
-            pending = 0
-            ready = 0
-            java.util.Arrays.fill(overlap, 0f)
-        }
+        if (frames <= 0 || frames > pcm.size / 2 || sampleRate <= 0 ||
+            amount <= 0f || !amount.isFinite()
+        ) return
+        processInternal(pcm, frames, sampleRate, amount)
+    }
 
-        grow(samples)
+    private fun processInternal(pcm: ShortArray, frames: Int, sampleRate: Int, amount: Float) {
+        if (sampleRate != rate) begin(sampleRate)
+
+        val samples = frames * 2
+        val wanted = pending + samples + WINDOW * 4
+        if (input.size < wanted) input = input.copyOf(wanted)
+        if (overlap.size < wanted + WINDOW * 2) overlap = overlap.copyOf(wanted + WINDOW * 2)
 
         // Everything arriving joins what was left over from last time.
         for (i in 0 until samples) input[pending + i] = pcm[i] / SCALE
         pending += samples
 
         // Every whole frame that can be built is built.
-        var consumed = 0
-        while (pending - consumed >= WINDOW * 2) {
-            transformFrame(consumed, amount)
-            consumed += HOP * 2
+        var done = 0
+        while (pending - done >= WINDOW * 2) {
+            transformFrame(done, amount)
+            done += HOP * 2
         }
 
-        // What the overlap has finished with — everything before the last frame
+        // What the overlap has finished with — everything before the next frame
         // start — moves to the queue waiting to be played.
-        if (consumed > 0) {
-            grow(consumed)
-            System.arraycopy(overlap, 0, done, ready, consumed)
-            ready += consumed
-            System.arraycopy(overlap, consumed, overlap, 0, overlap.size - consumed)
-            java.util.Arrays.fill(overlap, overlap.size - consumed, overlap.size, 0f)
-            System.arraycopy(input, consumed, input, 0, pending - consumed)
-            pending -= consumed
+        if (done > 0) {
+            ensureOut(ready + done)
+            System.arraycopy(overlap, 0, out, ready, done)
+            ready += done
+
+            val left = pending - done
+            // The last frame processed still overlaps one window past its own
+            // start, minus the hop already taken: that tail is the only part
+            // of the accumulator later frames will add to. Everything past it
+            // belongs to output already handed over, and adding the next
+            // frames on top of it would fold the past into the present.
+            val tail = WINDOW * 2 - HOP * 2
+            System.arraycopy(overlap, done, overlap, 0, tail)
+            Arrays.fill(overlap, tail, overlap.size, 0f)
+            System.arraycopy(input, done, input, 0, left)
+            pending = left
         }
 
-        // And exactly as much as came in goes out — a window later than it
-        // arrived, which is the price of judging a frame only once it is whole.
-        if (ready >= samples) {
-            for (i in 0 until samples) pcm[i] = clamp(done[i])
-            System.arraycopy(done, samples, done, 0, ready - samples)
-            ready -= samples
-        } else {
-            // Only while the pipeline fills, at the very start.
-            java.util.Arrays.fill(pcm, 0, samples, 0)
+        // Exactly as much as came in goes out. The first window is the delay
+        // line, and is silence by construction.
+        val take = min(samples, ready)
+        for (i in 0 until take) pcm[i] = clamp(out[i])
+        for (i in take until samples) pcm[i] = 0
+        if (take > 0) {
+            System.arraycopy(out, take, out, 0, ready - take)
+            ready -= take
         }
     }
 
-    /** Keeps the three working buffers big enough for what is being asked. */
-    private fun grow(extra: Int) {
-        val wanted = pending + extra + WINDOW * 4
-        if (input.size < wanted) input = input.copyOf(wanted)
-        if (overlap.size < wanted) overlap = overlap.copyOf(wanted)
-        if (done.size < ready + extra + WINDOW * 4) done = done.copyOf(ready + extra + WINDOW * 4)
+    /**
+     * Starts a stream at [sampleRate], with the delay line full of silence.
+     *
+     * A new format invalidates every queued frame: the bin frequencies, the
+     * hop and the old tail all belong to the previous stream.
+     */
+    private fun begin(sampleRate: Int) {
+        rate = sampleRate
+        pending = 0
+        Arrays.fill(input, 0f)
+        Arrays.fill(overlap, 0f)
+        ensureOut(LATENCY_SAMPLES)
+        Arrays.fill(out, 0, LATENCY_SAMPLES, 0f)
+        ready = LATENCY_SAMPLES
+    }
+
+    private fun ensureOut(needed: Int) {
+        if (out.size < needed) out = out.copyOf(max(needed, out.size * 2))
     }
 
     /** One frame: window it, look at every bin, put it back. */
@@ -174,8 +237,8 @@ class CentreExtractor {
         fft(leftReal, leftImaginary, false)
         fft(rightReal, rightImaginary, false)
 
-        val lowBin = (KEEP_BELOW_HZ * WINDOW / rate).toInt()
-        val highBin = (KEEP_ABOVE_HZ * WINDOW / rate).toInt()
+        val lowBin = (KEEP_BELOW_HZ * WINDOW / rate).toInt().coerceIn(0, BINS - 1)
+        val highBin = (KEEP_ABOVE_HZ * WINDOW / rate).toInt().coerceIn(lowBin, BINS - 1)
 
         for (bin in 0 until BINS) {
             val lr = leftReal[bin]
@@ -183,16 +246,19 @@ class CentreExtractor {
             val rr = rightReal[bin]
             val ri = rightImaginary[bin]
 
-            val gain = if (bin < lowBin || bin > highBin) {
-                1f
-            } else {
-                centreGain(lr, li, rr, ri, amount)
-            }
+            if (bin < lowBin || bin > highBin) continue
 
-            leftReal[bin] = lr * gain
-            leftImaginary[bin] = li * gain
-            rightReal[bin] = rr * gain
-            rightImaginary[bin] = ri * gain
+            val removal = amount * centreWeight(lr, li, rr, ri)
+            if (removal <= 0f) continue
+
+            // The common part, taken out of both channels. The difference
+            // between them — everything panned off centre — is untouched.
+            val cr = 0.5f * (lr + rr)
+            val ci = 0.5f * (li + ri)
+            leftReal[bin] = lr - removal * cr
+            leftImaginary[bin] = li - removal * ci
+            rightReal[bin] = rr - removal * cr
+            rightImaginary[bin] = ri - removal * ci
 
             // The upper half of the spectrum is the mirror of the lower one.
             if (bin in 1 until BINS - 1) {
@@ -215,17 +281,17 @@ class CentreExtractor {
     }
 
     /**
-     * How much of this cell to keep, given where it sits on the stage.
+     * How much of this cell is the centre, given where it sits on the stage.
      *
      * Two measurements, both DUET's: how far apart the two channels are in
-     * level, and how far apart in phase. A cell in the middle scores near zero
+     * level, and how far apart in phase. A cell in the middle scores near one
      * on both, and the further it is from there the less of the slider applies
      * to it.
      */
-    private fun centreGain(lr: Float, li: Float, rr: Float, ri: Float, amount: Float): Float {
+    private fun centreWeight(lr: Float, li: Float, rr: Float, ri: Float): Float {
         val leftSize = hypot(lr, li)
         val rightSize = hypot(rr, ri)
-        if (leftSize < TINY && rightSize < TINY) return 1f
+        if (leftSize < TINY && rightSize < TINY) return 0f
 
         // Symmetric, so a voice pushed slightly left scores the same as one
         // pushed slightly right.
@@ -236,11 +302,10 @@ class CentreExtractor {
         val crossImaginary = li * rr - lr * ri
         val phase = abs(atan2(crossImaginary, crossReal))
 
-        val centred = exp(
+        return exp(
             -(level * level) / (LEVEL_WIDTH * LEVEL_WIDTH) -
                 (phase * phase) / (PHASE_WIDTH * PHASE_WIDTH),
         )
-        return 1f - amount * centred
     }
 
     /**
@@ -310,10 +375,16 @@ class CentreExtractor {
     }
 
     private companion object {
-        /** ~93 ms at 44.1 kHz: long enough to tell a voice from a snare. */
-        const val WINDOW = 4096
+        /**
+         * ~46 ms at 44.1 kHz: long enough to tell a voice from a snare, short
+         * enough that switching the effect on does not feel like a pause.
+         */
+        const val WINDOW = 2048
         const val HOP = WINDOW / 4
         const val BINS = WINDOW / 2 + 1
+
+        /** Stereo samples the wet signal trails the input by: one whole frame. */
+        const val LATENCY_SAMPLES = WINDOW * 2
 
         /**
          * How near the middle a cell has to be before it counts as the voice.

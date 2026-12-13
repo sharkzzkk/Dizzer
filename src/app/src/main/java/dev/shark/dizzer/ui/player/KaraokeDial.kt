@@ -255,10 +255,15 @@ fun KaraokeDial(
             )
         }
 
+        val active = amount.isFinite() && amount > 0f
         Icon(
-            if (amount > 0f) PhosphorIcons.Fill.MicrophoneStage
+            if (active) PhosphorIcons.Fill.MicrophoneStage
             else PhosphorIcons.Regular.MicrophoneStage,
-            contentDescription = stringResource(R.string.karaoke),
+            contentDescription = if (active) {
+                stringResource(R.string.karaoke_on, (amount.coerceIn(0f, 1f) * 100f).toInt())
+            } else {
+                stringResource(R.string.karaoke)
+            },
             // White throughout: the filled glyph is what says it is on, and a
             // coloured one competed with the artwork behind it.
             tint = Color.White,

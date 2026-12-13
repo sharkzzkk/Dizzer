@@ -545,6 +545,11 @@ class AudioOutput {
         writtenFrames = 0L
         lastPlaybackHead = 0L
         playbackHeadWraps = 0L
+        // A seek, a track change, a new output format and release all end the
+        // stream the extractor was holding audio for. Its tail belongs to the
+        // previous stream and must not be played over the next one.
+        vocals.reset()
+        karaokeActive = false
     }
 
     private fun flushBuffered(output: AudioTrack, resume: Boolean) {
@@ -630,6 +635,12 @@ class AudioOutput {
         val karaoke = AudioEffects.karaoke.value
         if (karaoke > 0f) {
             vocals.apply(data, sizeInBytes, channels, sampleRate, karaoke)
+            karaokeActive = true
+        } else if (karaokeActive) {
+            // Put the slider at zero and the audio must be the record again
+            // on this very packet, not one window of wet signal later.
+            vocals.reset()
+            karaokeActive = false
         }
 
         // The platform does it below this app when the light path is chosen, so
@@ -693,6 +704,13 @@ class AudioOutput {
 
     fun writeFloat(data: ByteBuffer, sizeInBytes: Int, sampleRate: Int, channels: Int) {
         if (discarding) return
+        // The neutral path below never reaches write(), so this is the only
+        // place a float stream can notice the effect being put away. Without
+        // it the extractor keeps a stale tail and the next enable plays it.
+        if (AudioEffects.karaoke.value <= 0f && karaokeActive) {
+            vocals.reset()
+            karaokeActive = false
+        }
         takenUs.addAndGet(sizeInBytes * 1_000_000L / (sampleRate.toLong() * channels * 4).coerceAtLeast(1))
         val samples = sizeInBytes / 4
         // A view of its own: the caller's buffer keeps the byte order it had.
@@ -808,6 +826,12 @@ class AudioOutput {
     @Suppress("unused")
     fun writeVoice(data: ByteBuffer, sizeInBytes: Int, sampleRate: Int, channels: Int) {
         if (discarding) return
+        // Music queued in the extractor would otherwise be heard under the
+        // DJ's line, a window after the music stopped.
+        if (karaokeActive) {
+            vocals.reset()
+            karaokeActive = false
+        }
         val (output, generation) = synchronized(this) {
             val output = ensureTrack(sampleRate, channels) ?: return
             output to bufferGeneration
@@ -853,6 +877,10 @@ class AudioOutput {
 
     /** Takes the middle of the stage away; see [CentreExtractor]. */
     private val vocals = CentreExtractor()
+
+    /** Whether [vocals] holds audio that still has to be cleared. */
+    @Volatile
+    private var karaokeActive = false
 
     /** The listener's curve for whatever is plugged in; see [Equalizer]. */
     private val equalizer = EqualizerFilter()
