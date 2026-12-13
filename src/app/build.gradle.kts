@@ -309,7 +309,15 @@ val fetchBungee by tasks.registering {
             target.deleteRecursively()
             target.parentFile.mkdirs()
             val process = ProcessBuilder(
-                "git", "clone",
+                "git",
+                // Bungee's tag still points pffft at bitbucket.org, which now
+                // answers 410 Gone to anonymous clones, so the submodule
+                // checkout asks for a username and the build dies. Upstream
+                // moved the same history to GitHub; the override fetches the
+                // identical commit from the mirror. Bungee's own sources stay
+                // untouched, as the licence in native-dsp/README explains.
+                "-c", "submodule.submodules/pffft.url=https://github.com/bungee-audio-stretch/pffft.git",
+                "clone",
                 "--depth", "1",
                 "--branch", tag,
                 "--recurse-submodules", "--shallow-submodules",
