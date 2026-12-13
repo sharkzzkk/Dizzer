@@ -54,7 +54,7 @@ def main():
         safe_size = round(canvas_size * SAFE_AREA)
         mipmap = f"{RES}/mipmap-{density}"
 
-        foreground = centre(square(artwork, safe_size), canvas_size)
+        foreground = centre(square(artwork, safe_size).convert("RGBA"), canvas_size)
         save(foreground, f"{mipmap}/ic_launcher_foreground.png")
         save(Image.new("RGBA", (canvas_size, canvas_size), BLACK),
              f"{mipmap}/ic_launcher_background.png")
@@ -89,8 +89,14 @@ def main():
          f"{RES}/drawable-nodpi/dizzer_launcher_monochrome.webp",
          format="WEBP", lossless=True, method=6)
 
-    save(square(artwork, 512).convert("RGBA"),
-         "../docs/dizzer.png")
+    # A single any-density fallback for launchers below API 26.
+    anydpi_icon = square(artwork, 512)
+    save(anydpi_icon, f"{RES}/mipmap-anydpi/ic_launcher.jpg",
+         format="JPEG", quality=92)
+    save(anydpi_icon, f"{RES}/mipmap-anydpi/ic_launcher_round.jpg",
+         format="JPEG", quality=92)
+
+    save(anydpi_icon.convert("RGBA"), "../docs/dizzer.png")
     save(square(artwork, 512).convert("RGBA"),
          "fastlane/metadata/android/en-US/images/icon.png")
 
