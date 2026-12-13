@@ -630,6 +630,12 @@ class AudioOutput {
         val karaoke = AudioEffects.karaoke.value
         if (karaoke > 0f) {
             vocals.apply(data, sizeInBytes, channels, sampleRate, karaoke)
+            karaokeWasActive = true
+        } else if (karaokeWasActive) {
+            // Drop the STFT tail on the transition to off. Otherwise buffered
+            // samples from the old setting can be heard after the slider says 0.
+            vocals.reset()
+            karaokeWasActive = false
         }
 
         // The platform does it below this app when the light path is chosen, so
@@ -808,6 +814,10 @@ class AudioOutput {
     @Suppress("unused")
     fun writeVoice(data: ByteBuffer, sizeInBytes: Int, sampleRate: Int, channels: Int) {
         if (discarding) return
+        if (karaokeWasActive) {
+            vocals.reset()
+            karaokeWasActive = false
+        }
         val (output, generation) = synchronized(this) {
             val output = ensureTrack(sampleRate, channels) ?: return
             output to bufferGeneration
@@ -853,6 +863,7 @@ class AudioOutput {
 
     /** Takes the middle of the stage away; see [CentreExtractor]. */
     private val vocals = CentreExtractor()
+    private var karaokeWasActive = false
 
     /** The listener's curve for whatever is plugged in; see [Equalizer]. */
     private val equalizer = EqualizerFilter()
@@ -918,6 +929,8 @@ class AudioOutput {
             fadeGeneration.incrementAndGet()
             suspendReverb()
             resetBufferedPosition()
+            vocals.reset()
+            karaokeWasActive = false
             synchronized(stretcherLock) { resetStretcher() }
             track?.run {
                 runCatching { pause() }
@@ -945,6 +958,10 @@ class AudioOutput {
             return existing
         }
 
+        // A new output format starts a new stream: do not carry a partial
+        // karaoke window across a sample-rate/channel/encoding transition.
+        vocals.reset()
+        karaokeWasActive = false
         existing?.run {
             runCatching { pause() }
             release()
