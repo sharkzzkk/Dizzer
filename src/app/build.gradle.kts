@@ -309,7 +309,15 @@ val fetchBungee by tasks.registering {
             target.deleteRecursively()
             target.parentFile.mkdirs()
             val process = ProcessBuilder(
-                "git", "clone",
+                "git",
+                // Bungee v2.4.24 pins PFFFT to 02fe7715, but its original
+                // Bitbucket repository was removed. This public GitHub mirror
+                // contains that exact commit and preserves the submodule tree.
+                // A command-scoped insteadOf rule is inherited by the recursive
+                // submodule clone, so no runner-global git config is changed.
+                "-c",
+                "url.https://github.com/michelerenzullo/pffft_pommier.git.insteadOf=https://bitbucket.org/jpommier/pffft.git",
+                "clone",
                 "--depth", "1",
                 "--branch", tag,
                 "--recurse-submodules", "--shallow-submodules",
