@@ -364,7 +364,7 @@ private fun Modifier.retreat(shown: Float): Modifier = this
     }
 
 private enum class Stage {
-    COVER, LYRICS, EFFECTS, INFO, QUEUE, DEVICES, ADD_TO_PLAYLIST, CANVAS, VIDEO
+    COVER, LYRICS, VOCALS, EFFECTS, INFO, QUEUE, DEVICES, ADD_TO_PLAYLIST, CANVAS, VIDEO
 }
 
 @UnstableApi
@@ -1407,6 +1407,7 @@ fun PlayerScreen(
                         AnimatedContent(
                             targetState = when (panel) {
                                 PlayerPanel.LYRICS -> Stage.LYRICS
+                                PlayerPanel.VOCALS -> Stage.VOCALS
                                 PlayerPanel.EFFECTS -> Stage.EFFECTS
                                 PlayerPanel.INFO -> Stage.INFO
                                 PlayerPanel.QUEUE -> Stage.QUEUE
@@ -1556,6 +1557,18 @@ fun PlayerScreen(
                                     loading = creditsLoading,
                                     modifier = Modifier.fillMaxSize(),
                                 )
+
+                                Stage.VOCALS -> Box(
+                                    Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    val karaoke by dev.shark.dizzer.playback.AudioEffects.karaoke
+                                        .collectAsStateWithLifecycle()
+                                    VocalRemovalPanel(
+                                        amount = karaoke,
+                                        backdrop = panelBackdrop,
+                                    )
+                                }
 
                                 Stage.EFFECTS -> Box(
                                     Modifier.fillMaxSize(),
@@ -2397,6 +2410,7 @@ private fun TopBar(
             targetState = when (panel) {
                 PlayerPanel.LYRICS -> stringResource(R.string.lyrics)
                 PlayerPanel.EFFECTS -> stringResource(R.string.effects)
+                PlayerPanel.VOCALS -> stringResource(R.string.vocal_removal)
                 PlayerPanel.INFO -> stringResource(R.string.credits)
                 PlayerPanel.QUEUE -> stringResource(R.string.queued)
                 PlayerPanel.DEVICES -> stringResource(R.string.play_on)
