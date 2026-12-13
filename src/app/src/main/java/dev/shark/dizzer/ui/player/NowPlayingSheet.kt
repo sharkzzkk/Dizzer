@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -161,3 +162,18 @@ private const val ENTER_SCALE = 0.92f
 private const val ENTER_TRAVEL = 0.06f
 
 private val SHEET_CORNER = 22.dp
+
+/**
+ * The player's light mode: on while the karaoke or the a cappella is, which
+ * keep the GPU busy separating the voices. Nothing the listener set changes;
+ * the motion that costs is left out until they are off again: no Canvas (the
+ * cover instead), and the lyrics on the classic page, without blur or glow.
+ */
+@androidx.compose.runtime.Composable
+internal fun rememberLightPlayer(): Boolean {
+    val karaoke by dev.shark.dizzer.playback.AudioEffects.karaoke
+        .collectAsStateWithLifecycle()
+    val acapella by dev.shark.dizzer.playback.AudioEffects.acapella
+        .collectAsStateWithLifecycle()
+    return karaoke > 0f || acapella > 0f
+}

@@ -96,6 +96,10 @@ class SoloistPlayer(
     private val thaw = Runnable { unfreeze() }
 
     private var wantPlay = false
+    /** The queue is going to librespot at a crossfade, not a skip; see [handleStop]. */
+    private var handingAtCrossfade = false
+    /** Which Soloist player this is, counted from the first; see [handleStop]. */
+    private val generation = ++built
     private var prepared = false
 
     /**
@@ -1575,13 +1579,24 @@ class SoloistPlayer(
         main.removeCallbacks(dropFlag)
         dropFlag.run()
         unfreeze()
-        output.fadeOutThen(STOP_FADE_MS) { SoloistAudio.pauseNow() }
+        // Not once a newer Soloist player has the music: handed straight
+        // back (a skip off a download), its song would be stopped and
+        // dropped; the output this fade closed is opened again for it.
+        // At a crossfade into a download, Soloist's song goes under the
+        // download's as one song into the next; let go of for a skip, as a
+        // skip goes: over the skip fade, or cut when that is off.
+        val skipFade = (context.applicationContext as? dev.shark.dizzer.DizzerApplication)?.preferences?.skipFadeMs() ?: 0
+        val fade = if (handingAtCrossfade) STOP_FADE_MS else skipFade.toLong().coerceAtLeast(CUT_FADE_MS)
+        handingAtCrossfade = false
+        output.fadeOutThen(fade) {
+            if (built == generation) SoloistAudio.letGoNow() else output.finishTrackChange()
+        }
         // Soloist itself paused a moment later, unless another player has
         // taken over meanwhile (this one released, the pause with it): paused
         // at once, Soloist told the account it was the device playing, and
         // librespot, taking a downloaded song, was made inactive and dropped
         // the song.
-        main.postDelayed({ if (!wantPlay) SoloistEngine.pause() }, STOP_PAUSE_DELAY_MS)
+        main.postDelayed({ if (built == generation && !wantPlay) SoloistEngine.pause() }, STOP_PAUSE_DELAY_MS)
         return done()
     }
 
@@ -1710,6 +1725,18 @@ class SoloistPlayer(
                 android.util.Log.i("SoloistPlayer", "crossfade missed: $left ms left, Soloist has the next song already (libpulse ahead $ahead ms)")
                 return
             }
+            // A downloaded next song is handed to librespot at the same
+            // carefully timed point as a Soloist crossfade, rather than
+            // skipping into it and streaming it through Soloist.
+            state.upcoming.firstOrNull()?.song?.uri?.takeIf(playsElsewhere)?.let { nextUri ->
+                val whole = handOverList(nextUri)
+                if (whole != null) {
+                    android.util.Log.i("SoloistPlayer", "crossfade into a download: $left ms before the end, librespot takes $nextUri")
+                    handingAtCrossfade = true
+                    elsewhere(whole.first, whole.second, 0L, true)
+                    return
+                }
+            }
             android.util.Log.i("SoloistPlayer", "crossfade of $cross ms into the next song, $left ms before the end")
             raiseSkipFlag(cross, holdTitle = true)
             SoloistEngine.next()
@@ -1830,6 +1857,8 @@ class SoloistPlayer(
     }
 
     companion object {
+        /** Soloist players built so far; see [generation]. */
+        private var built = 0
         /** How far the music steps back under a voice note or a prompt. */
         private const val DUCK_FACTOR = 0.3f
 
@@ -1883,6 +1912,8 @@ class SoloistPlayer(
 
         /** How long Soloist's music fades as another player takes over; see [handleStop]. */
         private const val STOP_FADE_MS = 1_500L
+        /** A cut, with the click taken off it. */
+        private const val CUT_FADE_MS = 30L
         private const val STOP_PAUSE_DELAY_MS = 5_000L
 
         /** How long a queue put back waits for Soloist to sign in; see [preload]. */

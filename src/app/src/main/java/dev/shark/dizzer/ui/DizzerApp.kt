@@ -140,6 +140,7 @@ import com.adamglin.phosphoricons.regular.Download
 import com.adamglin.phosphoricons.regular.LinkSimple
 import com.adamglin.phosphoricons.regular.PencilSimple
 import com.adamglin.phosphoricons.regular.PushPin
+import com.adamglin.phosphoricons.regular.ArrowsDownUp
 import com.adamglin.phosphoricons.regular.Plus
 import com.adamglin.phosphoricons.regular.Queue
 import com.adamglin.phosphoricons.regular.SpotifyLogo
@@ -472,6 +473,8 @@ fun DizzerApp(
         }
     }
     val playlist by viewModel.playlist.collectAsStateWithLifecycle()
+    val reorderingUri by viewModel.reordering.collectAsStateWithLifecycle()
+    val reorderingPinned by viewModel.reorderingPinned.collectAsStateWithLifecycle()
     val takenOut by viewModel.takenOut.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
@@ -2096,6 +2099,9 @@ fun DizzerApp(
                                 listeningFromSpotify = backend == dev.shark.dizzer.backend.BackendId.SPOTIFY,
                                 playlistOrder = playlistOrder,
                                 pinned = pinnedPlaylists,
+                                reorderingPinned = reorderingPinned,
+                                onReorderPinned = viewModel::reorderPinned,
+                                onReorderPinnedDone = { viewModel.setReorderingPinned(false) },
                                 canEdit = viewModel.canEditPlaylists,
                                 onCreatePlaylist = { naming = NamingRequest(null) },
                                 onPlaylistMenu = {
@@ -2240,6 +2246,9 @@ fun DizzerApp(
                                     suggestionsLoading = suggested.loading && suggested.playlistUri == page.uri,
                                     onAddSuggestion = viewModel::addSuggestion,
                                     onRefreshSuggestions = { page.uri?.let { viewModel.loadSuggestions(it, refresh = true) } },
+                                    onMoveTrack = if (viewModel.canReorder(page)) viewModel::moveInPlaylist else null,
+                                    reordering = reorderingUri != null && reorderingUri == page.uri,
+                                    onReorderDone = { viewModel.setReordering(null) },
                                     state = page,
                                     offline = offlineNow,
                                     // Read per row rather than handed over as a
@@ -3654,6 +3663,14 @@ fun DizzerApp(
                             viewModel.togglePinned(shownPlaylist.uri)
                             playlistMenu = null
                         }
+                        // The pins' own order, by hand, once there are two.
+                        if (playlistMenuSaved && isPinned && pinnedPlaylists.size > 1) TrackSheetAction(
+                            stringResource(R.string.reorder_pinned),
+                            PhosphorIcons.Regular.ArrowsDownUp,
+                        ) {
+                            playlistMenu = null
+                            viewModel.setReorderingPinned(true)
+                        }
                         // The whole record, or the whole list, into a
                         // playlist: what the open page holds, in its order.
                         if (playlist.uri == shownPlaylist.uri && playlist.tracks.isNotEmpty() &&
@@ -3675,6 +3692,18 @@ fun DizzerApp(
                         // error.
                         val editable = !shownPlaylist.uri.endsWith(":collection") &&
                             playlistMenuMine
+                        // The rows' handles, for putting the songs in another
+                        // order; shown only once asked for, so a list being
+                        // scrolled is not a list being rearranged by accident.
+                        if (playlist.uri == shownPlaylist.uri && playlist.tracks.size > 1 &&
+                            !(playlist.mixOn && playlist.mix != null) && viewModel.canReorder(playlist)
+                        ) TrackSheetAction(
+                            stringResource(R.string.reorder_tracks),
+                            PhosphorIcons.Regular.ArrowsDownUp,
+                        ) {
+                            playlistMenu = null
+                            viewModel.setReordering(shownPlaylist.uri)
+                        }
                         if (editable) TrackSheetAction(
                             stringResource(R.string.edit_playlist),
                             PhosphorIcons.Regular.PencilSimple,
