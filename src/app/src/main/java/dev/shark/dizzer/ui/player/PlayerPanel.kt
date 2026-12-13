@@ -64,6 +64,8 @@ import com.adamglin.phosphoricons.regular.Queue
 import com.adamglin.phosphoricons.regular.VinylRecord
 import com.adamglin.phosphoricons.fill.Info
 import com.adamglin.phosphoricons.regular.Info
+import com.adamglin.phosphoricons.fill.MicrophoneStage
+import com.adamglin.phosphoricons.regular.MicrophoneStage
 import com.adamglin.phosphoricons.regular.X
 import com.adamglin.phosphoricons.regular.Sparkle
 import dev.shark.dizzer.ui.glass.pressable
@@ -73,6 +75,7 @@ enum class PlayerPanel {
     NONE,
     QUEUE,
     LYRICS,
+    VOCALS,
     EFFECTS,
 
     /** Who made the track: performers, writers, producers, and the label. */
@@ -147,6 +150,7 @@ fun PlayerPanelSection(
             listOfNotNull(
                 PlayerPanel.NONE.takeIf { showCover },
                 PlayerPanel.LYRICS,
+                PlayerPanel.VOCALS.takeUnless { sdkPlayback },
                 PlayerPanel.QUEUE,
                 PlayerPanel.EFFECTS.takeUnless { sdkPlayback },
                 PlayerPanel.INFO,
@@ -195,6 +199,13 @@ fun PlayerPanelSection(
                 // panel shut; see the same halo on the effects tab.
                 marked = karaokeOn,
             ) { onSelect(PlayerPanel.LYRICS) }
+            if (!sdkPlayback) PanelTab(
+                icon = PhosphorIcons.Regular.MicrophoneStage,
+                activeIcon = PhosphorIcons.Fill.MicrophoneStage,
+                label = stringResource(R.string.vocal_removal),
+                selected = selected == views.indexOf(PlayerPanel.VOCALS),
+                marked = karaokeOn,
+            ) { onSelect(PlayerPanel.VOCALS) }
             PanelTab(
                 icon = PhosphorIcons.Regular.Queue,
                 activeIcon = PhosphorIcons.Fill.Queue,
@@ -395,6 +406,96 @@ internal fun EffectsPanel(
 
         SleepTimerRow()
     }
+}
+
+/**
+ * A dedicated place for the vocal-removal control.
+ *
+ * The audio engine attenuates centre-panned material in the stereo mix. It is
+ * useful for karaoke, but it cannot reconstruct a clean vocal stem from a
+ * finished master; the note below makes that distinction explicit.
+ */
+@Composable
+internal fun VocalRemovalPanel(
+    amount: Float,
+    backdrop: dev.shark.dizzer.ui.glass.backdrop.Backdrop,
+) {
+    val off = stringResource(R.string.off)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 22.dp),
+    ) {
+        Text(
+            stringResource(R.string.vocal_removal_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = GlassInk,
+        )
+        Text(
+            stringResource(R.string.vocal_removal_description),
+            style = MaterialTheme.typography.bodyMedium,
+            color = GlassInkDim,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+
+        EffectSlider(
+            label = stringResource(R.string.vocal_reduction),
+            value = amount,
+            scale = LinearScale,
+            reading = { if (it <= 0f) off else "${(it * 100).roundToInt()}%" },
+            backdrop = backdrop,
+            onChange = dev.shark.dizzer.playback.AudioEffects::setKaraoke,
+            onReset = { dev.shark.dizzer.playback.AudioEffects.setKaraoke(0f) },
+        )
+
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            VocalModeChip(
+                label = stringResource(R.string.preset_original),
+                selected = amount <= 0.001f,
+                onClick = { dev.shark.dizzer.playback.AudioEffects.setKaraoke(0f) },
+            )
+            VocalModeChip(
+                label = stringResource(R.string.instrumental),
+                selected = amount >= 0.999f,
+                onClick = { dev.shark.dizzer.playback.AudioEffects.setKaraoke(1f) },
+            )
+        }
+
+        Text(
+            stringResource(R.string.vocal_removal_limitations),
+            style = MaterialTheme.typography.bodySmall,
+            color = GlassInkDim,
+            modifier = Modifier.padding(top = 18.dp),
+        )
+    }
+}
+
+@Composable
+private fun VocalModeChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Text(
+        label,
+        style = MaterialTheme.typography.labelLarge,
+        color = if (selected) GlassInk else GlassInkDim,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(
+                if (selected) GlassInk.copy(alpha = 0.14f)
+                else androidx.compose.ui.graphics.Color.Transparent,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    )
 }
 
 /**
