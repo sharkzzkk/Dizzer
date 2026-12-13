@@ -21,6 +21,12 @@
     <string name="clear">Clear</string>
     <string name="clear_history">Clear all</string>
     <string name="credits">Credits</string>
+    <string name="vocal_removal">Vocal removal</string>
+    <string name="vocal_removal_title">Vocal removal</string>
+    <string name="vocal_removal_description">Reduce the lead vocal in YouTube Music tracks and bring the instrumental forward.</string>
+    <string name="vocal_reduction">Vocal reduction</string>
+    <string name="instrumental">Instrumental</string>
+    <string name="vocal_removal_limitations">This works on the stereo mix by reducing sounds placed in the centre. Results vary by song; backing vocals and centred instruments may also be reduced. It is not AI stem separation.</string>
     <string name="karaoke">Karaoke</string>
     <string name="translation">Translation</string>
     <string name="pronunciation">Pronunciation</string>
