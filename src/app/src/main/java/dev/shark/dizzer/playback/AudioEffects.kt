@@ -71,7 +71,11 @@ object AudioEffects {
         val wanted = amount.coerceIn(0f, 1f)
         if (wanted == _karaoke.value) return
         _karaoke.value = wanted
-        prefs?.edit()?.putFloat(KEY_KARAOKE, wanted)?.commit()
+        // This setter is called from the karaoke drag gesture, potentially
+        // dozens of times per second. SharedPreferences.apply updates memory
+        // synchronously (so the audio processor sees the new amount at once)
+        // and writes to disk off the UI/audio thread.
+        prefs?.edit()?.putFloat(KEY_KARAOKE, wanted)?.apply()
     }
 
     fun load(context: Context) {
