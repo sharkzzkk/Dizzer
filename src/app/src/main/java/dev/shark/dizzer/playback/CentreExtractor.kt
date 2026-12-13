@@ -62,12 +62,9 @@ class CentreExtractor {
     val latencyFrames: Int get() = WINDOW
 
     fun reset() {
-        // Keep the allocated work buffers: reset can run on the audio thread
-        // when the listener disables karaoke, so it must not allocate or leave
-        // samples from the previous track queued for the next one.
-        java.util.Arrays.fill(input, 0f)
-        java.util.Arrays.fill(overlap, 0f)
-        java.util.Arrays.fill(done, 0f)
+        input = FloatArray(0)
+        overlap = FloatArray(0)
+        done = FloatArray(0)
         pending = 0
         ready = 0
         rate = 0
@@ -86,13 +83,8 @@ class CentreExtractor {
         sampleRate: Int,
         amount: Float,
     ) {
-        // Only complete interleaved stereo frames are valid. Reject malformed
-        // packet sizes rather than reading past the caller's buffer.
-        if (amount <= 0f || !amount.isFinite() || channels != 2 ||
-            sizeInBytes < 4 || sizeInBytes > data.remaining()
-        ) return
+        if (amount <= 0f || channels != 2 || sizeInBytes < 4) return
         val frames = sizeInBytes / 4
-        if (frames <= 0) return
         if (scratch.size < frames * 2) scratch = ShortArray(frames * 2)
 
         val at = data.position()
@@ -116,20 +108,13 @@ class CentreExtractor {
      * milliseconds is under the threshold where a lyric line looks early.
      */
     fun process(pcm: ShortArray, frames: Int, sampleRate: Int, amount: Float) {
-        if (frames <= 0 || frames > pcm.size / 2 ||
-            sampleRate <= 0 || !amount.isFinite() || amount <= 0f
-        ) return
+        if (frames <= 0) return
         val samples = frames * 2
         if (sampleRate != rate) {
-            // A sample-rate change invalidates every queued time-frequency
-            // frame, not just the overlap. Clearing all three queues prevents
-            // stale samples and old-rate frames from leaking into new output.
             rate = sampleRate
             pending = 0
             ready = 0
-            java.util.Arrays.fill(input, 0f)
             java.util.Arrays.fill(overlap, 0f)
-            java.util.Arrays.fill(done, 0f)
         }
 
         grow(samples)
@@ -189,8 +174,8 @@ class CentreExtractor {
         fft(leftReal, leftImaginary, false)
         fft(rightReal, rightImaginary, false)
 
-        val lowBin = (KEEP_BELOW_HZ * WINDOW / rate).toInt().coerceIn(0, BINS - 1)
-        val highBin = (KEEP_ABOVE_HZ * WINDOW / rate).toInt().coerceIn(lowBin, BINS - 1)
+        val lowBin = (KEEP_BELOW_HZ * WINDOW / rate).toInt()
+        val highBin = (KEEP_ABOVE_HZ * WINDOW / rate).toInt()
 
         for (bin in 0 until BINS) {
             val lr = leftReal[bin]
