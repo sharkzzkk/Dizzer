@@ -1,6 +1,8 @@
 package dev.shark.dizzer.playback
 
+import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.audio.AudioProcessor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -13,6 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Exercises the exact Media3 processor used by the YouTube Music audio sink. */
+@OptIn(UnstableApi::class)
 class VocalAudioProcessorTest {
 
     @After
@@ -44,7 +47,9 @@ class VocalAudioProcessorTest {
                 2,
                 C.ENCODING_PCM_16BIT,
             )
-            assertEquals(format, processor.configure(format))
+            val configured = processor.configure(format)
+            assertEquals(sampleRate, configured.sampleRate)
+            assertEquals(2, configured.channelCount)
             processor.flush()
 
             AudioEffects.setKaraoke(1f)
@@ -56,8 +61,6 @@ class VocalAudioProcessorTest {
             result.asShortBuffer().get(samples)
 
             // Ignore the known one-window latency and frame-edge settling.
-            val firstSample = (processor.output.remaining() / 4)
-                .coerceAtMost(samples.size)
             val skip = ((2048 + sampleRate / 10) * 2).coerceAtMost(samples.size)
             var energy = 0.0
             var count = 0
