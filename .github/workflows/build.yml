@@ -24,6 +24,13 @@ jobs:
 
       - uses: ./.github/actions/setup
 
+      # The karaoke extractor is pure Kotlin, so its tests need no phone and
+      # no audio. They run before the APK so a broken DSP change is reported
+      # as a failing test rather than a build that only looks green.
+      - name: Karaoke DSP tests
+        working-directory: src
+        run: ./gradlew :app:testDebugUnitTest --tests 'dev.shark.dizzer.playback.CentreExtractorTest' --stacktrace
+
       # The same three APKs a release has: arm64, 32-bit and universal. A
       # local build makes arm64 alone; see allAbis in app/build.gradle.kts.
       - name: Build

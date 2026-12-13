@@ -67,6 +67,7 @@ object AudioEffects {
     val karaoke: StateFlow<Float> = _karaoke.asStateFlow()
 
     fun setKaraoke(amount: Float) {
+        if (!amount.isFinite()) return
         val wanted = amount.coerceIn(0f, 1f)
         if (wanted == _karaoke.value) return
         _karaoke.value = wanted
@@ -80,10 +81,13 @@ object AudioEffects {
         _reverb.value = store.getFloat(KEY_REVERB, 0f)
         _speed.value = store.getFloat(KEY_SPEED, 1f)
         _pitch.value = store.getFloat(KEY_PITCH, 1f)
-        _karaoke.value = store.getFloat(KEY_KARAOKE, 0f)
+        _karaoke.value = store.getFloat(KEY_KARAOKE, 0f).let {
+            if (it.isFinite()) it.coerceIn(0f, 1f) else 0f
+        }
         android.util.Log.i(
             "SpotAudio",
-            "effects restored: reverb=${_reverb.value} speed=${_speed.value} pitch=${_pitch.value}",
+            "effects restored: reverb=${_reverb.value} speed=${_speed.value} " +
+                "pitch=${_pitch.value} karaoke=${_karaoke.value}",
         )
     }
 

@@ -158,13 +158,32 @@ class VocalAudioProcessor : BaseAudioProcessor() {
 
     private val vocals = CentreExtractor()
 
+    /** Whether [vocals] holds audio that still has to be cleared. */
+    private var active = false
+
     override fun onConfigure(
         inputAudioFormat: AudioProcessor.AudioFormat,
     ): AudioProcessor.AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) {
             throw AudioProcessor.UnhandledAudioFormatException(inputAudioFormat)
         }
+        // A new format is a new stream: its bin frequencies and its tail are
+        // not the previous one's.
+        vocals.reset()
+        active = false
         return inputAudioFormat
+    }
+
+    override fun onFlush() {
+        // Seek, track change, or a speed/pitch change rebuilt the chain. What
+        // the overlap-add had queued is before the new position.
+        vocals.reset()
+        active = false
+    }
+
+    override fun onReset() {
+        vocals.reset()
+        active = false
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
@@ -184,6 +203,11 @@ class VocalAudioProcessor : BaseAudioProcessor() {
                 inputAudioFormat.sampleRate,
                 amount,
             )
+            active = true
+        } else if (active) {
+            // Back to the untouched mix on this packet, not one window later.
+            vocals.reset()
+            active = false
         }
         out.position(start)
         out.limit(start + size)
