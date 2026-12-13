@@ -316,12 +316,34 @@ val fetchBungee by tasks.registering {
                 "git", "clone",
                 "--depth", "1",
                 "--branch", tag,
-                "--recurse-submodules", "--shallow-submodules",
                 "https://github.com/bungee-audio-stretch/bungee.git",
                 target.absolutePath,
             ).redirectErrorStream(true).start()
             output = process.inputStream.bufferedReader().readText()
-            if (process.waitFor() == 0 && marker.exists()) return@doLast
+            if (process.waitFor() == 0) {
+                // Bungee pins PFFFT on Bitbucket, whose public endpoint now
+                // rejects the non-interactive clone used by Actions. Keep the
+                // two other submodules pinned by Bungee, and use the public
+                // GitHub mirror for the unchanged PFFFT API/source layout.
+                val submodules = ProcessBuilder(
+                    "git", "-C", target.absolutePath, "submodule", "update",
+                    "--init", "--depth", "1", "submodules/cxxopts", "submodules/eigen",
+                ).redirectErrorStream(true).start()
+                val submoduleOutput = submodules.inputStream.bufferedReader().readText()
+                if (submodules.waitFor() == 0) {
+                    val pffft = target.resolve("submodules/pffft")
+                    pffft.deleteRecursively()
+                    val mirror = ProcessBuilder(
+                        "git", "clone", "--depth", "1",
+                        "https://github.com/cpuimage/pffft.git", pffft.absolutePath,
+                    ).redirectErrorStream(true).start()
+                    val mirrorOutput = mirror.inputStream.bufferedReader().readText()
+                    if (mirror.waitFor() == 0 && marker.exists()) return@doLast
+                    output = "PFFFT mirror failed:\n$mirrorOutput"
+                } else {
+                    output = "Bungee submodules failed:\n$submoduleOutput"
+                }
+            }
             logger.warn("Bungee clone attempt ${attempt + 1} of $tries failed:\n$output")
             if (attempt < tries - 1) Thread.sleep(retryMs * (attempt + 1))
         }
