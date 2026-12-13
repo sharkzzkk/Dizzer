@@ -10,6 +10,12 @@
     <string name="clear">Limpar</string>
     <string name="clear_history">Limpar tudo</string>
     <string name="credits">Créditos</string>
+    <string name="vocal_removal">Remover voz</string>
+    <string name="vocal_removal_title">Remoção de voz</string>
+    <string name="vocal_removal_description">Reduza a voz principal nas músicas do YouTube Music e destaque o instrumental.</string>
+    <string name="vocal_reduction">Redução da voz</string>
+    <string name="instrumental">Instrumental</string>
+    <string name="vocal_removal_limitations">O efeito atua na mixagem estéreo, reduzindo sons posicionados no centro. O resultado varia por música; backing vocals e instrumentos centralizados também podem diminuir. Não é separação de stems por IA.</string>
     <string name="karaoke">Karaoke</string>
     <string name="translation">Tradução</string>
     <string name="pronunciation">Pronúncia</string>
