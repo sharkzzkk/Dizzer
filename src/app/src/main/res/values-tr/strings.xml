@@ -15,10 +15,8 @@
     <string name="clear">Temizle</string>
     <string name="clear_history">Tümünü temizle</string>
     <string name="credits">Katkıda bulunanlar</string>
-    <string name="karaoke">Karaoke</string>
     <string name="translation">Çeviri</string>
     <string name="pronunciation">Telaffuz</string>
-    <string name="karaoke_on">Karaoke %%%d</string>
     <string name="pip_listen">Yalnızca ses</string>
     <string name="remove_from_queue">Sıradan çıkar</string>
     <string name="credits_none">Kayıt yok</string>
