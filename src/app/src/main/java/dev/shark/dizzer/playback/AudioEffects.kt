@@ -51,35 +51,6 @@ object AudioEffects {
     private val _pitch = MutableStateFlow(1f)
     val pitch: StateFlow<Float> = _pitch.asStateFlow()
 
-    private val _karaoke = MutableStateFlow(0f)
-
-    /**
-     * How much of the singing to take out, 0 (as recorded) to 1 (as far as this
-     * can go).
-     *
-     * Not what Apple does. Their karaoke is separate recordings — the label's
-     * own stems, one per instrument — and there is no such thing to ask Spotify
-     * for. What this does is the oldest trick in the book and the only one
-     * available to a player holding a finished stereo mix: a voice is almost
-     * always mixed dead centre, so taking away what the two channels have in
-     * common takes the voice with it. See AudioOutput.
-     */
-    val karaoke: StateFlow<Float> = _karaoke.asStateFlow()
-
-    fun setKaraoke(amount: Float) {
-        if (!amount.isFinite()) return
-        val wanted = amount.coerceIn(0f, 1f)
-        if (wanted == _karaoke.value) return
-        _karaoke.value = wanted
-        // `apply`, deliberately unlike reverb's `commit` above. This one is set
-        // continuously while a slider is dragged, and a synchronous disk write
-        // per move stalled the UI thread doing the dragging (and, when a caller
-        // set it from the audio side, the audio thread). The StateFlow above is
-        // already the live value every player reads; the write only has to
-        // survive eventually, not before the next frame.
-        prefs?.edit()?.putFloat(KEY_KARAOKE, wanted)?.apply()
-    }
-
     fun load(context: Context) {
         if (prefs != null) return
         val store = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
@@ -87,13 +58,10 @@ object AudioEffects {
         _reverb.value = store.getFloat(KEY_REVERB, 0f)
         _speed.value = store.getFloat(KEY_SPEED, 1f)
         _pitch.value = store.getFloat(KEY_PITCH, 1f)
-        _karaoke.value = store.getFloat(KEY_KARAOKE, 0f).let {
-            if (it.isFinite()) it.coerceIn(0f, 1f) else 0f
-        }
         android.util.Log.i(
             "SpotAudio",
             "effects restored: reverb=${_reverb.value} speed=${_speed.value} " +
-                "pitch=${_pitch.value} karaoke=${_karaoke.value}",
+                "pitch=${_pitch.value}",
         )
     }
 
@@ -134,5 +102,4 @@ object AudioEffects {
     private const val KEY_REVERB = "reverb"
     private const val KEY_SPEED = "speed"
     private const val KEY_PITCH = "pitch"
-    private const val KEY_KARAOKE = "karaoke"
 }
