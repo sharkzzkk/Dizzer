@@ -358,7 +358,7 @@ internal fun EffectsPanel(
             label = stringResource(R.string.reverb),
             value = reverb,
             scale = LinearScale,
-            reading = { if (it <= 0f) off else "${(it * 100).roundToInt()}%" },
+            reading = { if (it <= 0f) stringResource(R.string.off) else "${(it * 100).roundToInt()}%" },
             backdrop = backdrop,
             onChange = onReverb,
             onReset = { onReverb(0f) },
