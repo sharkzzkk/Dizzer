@@ -17,10 +17,8 @@
     <string name="clear">Очистить</string>
     <string name="clear_history">Очистить всё</string>
     <string name="credits">Об авторах</string>
-    <string name="karaoke">Караоке</string>
     <string name="translation">Перевод</string>
     <string name="pronunciation">Произношение</string>
-    <string name="karaoke_on">Караоке %d%%</string>
     <string name="pip_listen">Только звук</string>
     <string name="remove_from_queue">Убрать из очереди</string>
     <string name="credits_none">Авторы неизвестны</string>
