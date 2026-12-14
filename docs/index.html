@@ -3,107 +3,111 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dizzer 0.1 — música do Spotify, YouTube Music e do celular</title>
-<meta name="description" content="Dizzer é um player Android para Spotify Premium, YouTube Music e arquivos locais, com letras sincronizadas, efeitos de áudio e remoção de voz (karaokê).">
+<meta name="theme-color" content="#090b10">
+<title>Dizzer — Documentação oficial</title>
+<meta name="description" content="Documentação completa do Dizzer para Android: instalação, configuração, recursos, arquitetura, código-fonte, desenvolvimento, FAQ e segurança.">
 <style>
-  :root{
-    --bg:#0b0b0f; --card:rgba(255,255,255,.06); --ink:#f5f3ee; --dim:#a8a49c;
-    --accent:#1db954; --accent2:#ff0033; --line:rgba(255,255,255,.12);
-  }
-  *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:
-    radial-gradient(900px 500px at 15% -5%,rgba(29,185,84,.25),transparent 60%),
-    radial-gradient(900px 600px at 90% 0%,rgba(255,0,51,.18),transparent 60%),var(--bg);
-    color:var(--ink);line-height:1.55}
-  main{max-width:960px;margin:0 auto;padding:48px 20px 72px}
-  header{text-align:center;margin-bottom:40px}
-  header img{width:96px;height:96px;border-radius:24px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-  h1{font-size:2.6rem;margin:18px 0 6px;letter-spacing:-.02em}
-  .tag{color:var(--dim);font-size:1.1rem;margin:0 auto;max-width:560px}
-  .version{display:inline-block;margin-top:14px;padding:4px 14px;border:1px solid var(--line);
-    border-radius:999px;color:var(--dim);font-size:.85rem}
-  .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:28px 0 8px}
-  .btn{display:inline-block;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:600}
-  .btn.primary{background:var(--accent);color:#04150a}
-  .btn.ghost{border:1px solid var(--line);color:var(--ink);background:var(--card)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin:36px 0}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
-  .card h2{margin:0 0 8px;font-size:1.1rem}
-  .card p{margin:0;color:var(--dim);font-size:.95rem}
-  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:12px 0 36px}
-  .shots figure{margin:0}
-  .shots img{width:100%;border-radius:16px;border:1px solid var(--line);display:block}
-  .shots figcaption{color:var(--dim);font-size:.85rem;text-align:center;margin-top:6px}
-  .note{background:rgba(255,0,51,.08);border:1px solid rgba(255,0,51,.35);border-radius:16px;
-    padding:16px 20px;color:var(--ink);font-size:.95rem}
-  .note code{background:rgba(255,255,255,.1);padding:1px 6px;border-radius:6px}
-  footer{margin-top:48px;color:var(--dim);font-size:.9rem;text-align:center}
-  footer a{color:var(--ink)}
-  h2.section{margin:36px 0 4px}
+:root{color-scheme:dark;--bg:#090b10;--panel:#111722;--panel2:#151e2b;--text:#eef3f8;--muted:#a7b3c2;--line:#293545;--green:#46df91;--blue:#82b9ff;--max:1160px}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:84px}body{margin:0;background:radial-gradient(900px 520px at 12% -8%,#123a2a 0,transparent 60%),radial-gradient(850px 500px at 95% 0%,#142b48 0,transparent 60%),var(--bg);color:var(--text);font:16px/1.7 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--green);text-decoration:none}a:hover{text-decoration:underline}code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}code{background:#202b38;padding:.12em .4em;border-radius:6px;color:#d8e7f6}pre{overflow:auto;background:#080c12;border:1px solid var(--line);border-radius:14px;padding:18px;color:#d8e7f6}header{border-bottom:1px solid var(--line);background:#090b10cc;backdrop-filter:blur(16px);position:sticky;top:0;z-index:5}.nav{max-width:var(--max);margin:auto;padding:12px 22px;display:flex;align-items:center;gap:20px}.brand{font-weight:800;color:var(--text);letter-spacing:.04em}.navlinks{display:flex;gap:16px;flex-wrap:wrap;margin-left:auto;font-size:.9rem}.navlinks a{color:var(--muted)}main{max-width:var(--max);margin:auto;padding:48px 22px 90px}.hero{text-align:center;padding:42px 12px 34px}.logo{width:90px;height:90px;object-fit:cover;border-radius:25px;box-shadow:0 16px 55px #0009}.hero h1{font-size:clamp(2.5rem,7vw,4.8rem);line-height:1.05;letter-spacing:-.06em;margin:18px 0 10px}.hero p{max-width:760px;margin:0 auto;color:var(--muted);font-size:1.15rem}.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--muted);font-size:.82rem;margin:18px 4px 0}.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:26px}.btn{padding:12px 20px;border-radius:999px;background:var(--green);color:#06140c;font-weight:750}.btn.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.notice{border:1px solid #7b6334;background:#33281477;border-radius:16px;padding:16px 20px;margin:24px 0;color:#f3dfb4}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px;margin:24px 0}.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:20px}.card h3{margin:0 0 7px;font-size:1.05rem}.card p{margin:0;color:var(--muted);font-size:.94rem}.section{margin-top:62px}.section h2{font-size:clamp(1.7rem,4vw,2.35rem);letter-spacing:-.035em;margin:0 0 8px}.lead{color:var(--muted);margin:0 0 22px}.columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}.panel h3{margin-top:0}.panel li{margin:.45em 0}.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}.shots figure{margin:0}.shots img{width:100%;display:block;border:1px solid var(--line);border-radius:14px}.shots figcaption{color:var(--muted);text-align:center;font-size:.86rem;margin-top:7px}details{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px 18px;margin:10px 0}summary{cursor:pointer;font-weight:700}details p,details li{color:var(--muted)}table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}th{color:var(--green)}.toc{columns:2;column-gap:34px}.toc li{break-inside:avoid;margin:.35em 0}.muted{color:var(--muted)}footer{border-top:1px solid var(--line);margin-top:70px;padding-top:24px;color:var(--muted);font-size:.9rem}@media(max-width:700px){.nav{align-items:flex-start}.navlinks{gap:9px}.toc{columns:1}main{padding-top:25px}.section{margin-top:46px}}
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <img src="dizzer.png" alt="Dizzer">
-    <h1>Dizzer</h1>
-    <p class="tag">Spotify Premium, YouTube Music e arquivos locais em um só player —
-      letras sincronizadas, efeitos de áudio e remoção de voz (karaokê).</p>
-    <span class="version">versão 0.1</span>
-    <div class="cta">
-      <a class="btn primary" href="https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-universal.apk">Baixar o APK (universal)</a>
-      <a class="btn ghost" href="https://github.com/sharkzzkk/Dizzer">Ver no GitHub</a>
-    </div>
-  </header>
-
-  <div class="grid">
-    <section class="card">
-      <h2>🎵 Spotify e YouTube Music</h2>
-      <p>Spotify Premium com Connect e áudio nativo, YouTube Music com e sem
-         login, e arquivos já salvos no celular — o mesmo player, a mesma fila.</p>
-    </section>
-    <section class="card">
-      <h2>🎤 Remover voz (karaokê)</h2>
-      <p>Interruptor e slider de intensidade no painel de efeitos (e nas letras).
-         Reduz a voz centralizada em áudio estéreo — funciona no Spotify, no
-         YouTube Music e em arquivos locais. O resultado varia com a mixagem;
-         não é separação de faixas por IA.</p>
-    </section>
-    <section class="card">
-      <h2>🎚️ Efeitos de áudio</h2>
-      <p>Velocidade e tom separados, reverb, equalizador por saída de áudio,
-         presets e normalização de volume.</p>
-    </section>
-    <section class="card">
-      <h2>🎶 Letras sincronizadas</h2>
-      <p>Palavra por palavra quando a fonte oferece, linha por linha quando não —
-         com tradução e pronúncia sob as linhas originais.</p>
-    </section>
-  </div>
-
-  <h2 class="section">Telas</h2>
-  <div class="shots">
-    <figure><img src="screenshots/player-2.png" alt="Player"><figcaption>Player</figcaption></figure>
-    <figure><img src="screenshots/lyrics-2.png" alt="Letras sincronizadas"><figcaption>Letras</figcaption></figure>
-    <figure><img src="screenshots/effects-2.png" alt="Painel de efeitos"><figcaption>Efeitos</figcaption></figure>
-    <figure><img src="screenshots/glass-3.png" alt="Ajustes do vidro"><figcaption>Ajustes do vidro</figcaption></figure>
-  </div>
-
-  <div class="note">
-    <strong>Atualizando de uma versão antiga?</strong> A numeração recomeçou na
-    <strong>0.1</strong> e a assinatura de release foi regenerada. Desinstale o
-    Dizzer antigo uma vez e instale a 0.1. Não é possível atualizar a instalação
-    pré-0.1 no lugar; depois disso, as atualizações voltam a funcionar normalmente.
-  </div>
-
-  <footer>
-    <p><a href="DEVELOPMENT.md">Desenvolvimento</a> ·
-       <a href="AUDIT-0.1.md">Auditoria 0.1</a> ·
-       <a href="FDROID.md">F-Droid</a> ·
-       <a href="https://github.com/sharkzzkk/Dizzer/releases">Todas as releases</a></p>
-    <p>Dizzer não é afiliado ao Spotify nem ao Google. GPL-3.0 — veja o
-       <a href="https://github.com/sharkzzkk/Dizzer/blob/main/LICENSE">LICENSE</a>.</p>
-  </footer>
-</main>
-</body>
-</html>
+<header><nav class="nav"><a class="brand" href="#top">DIZZER / DOCS</a><div class="navlinks"><a href="#guia">Guia</a><a href="#recursos">Recursos</a><a href="#tecnico">Código</a><a href="#faq">FAQ</a><a href="#seguranca">Segurança</a></div></nav></header>
+<main id="top">
+<section class="hero">
+<img class="logo" src="dizzer.png" alt="Ícone do Dizzer">
+<h1>Dizzer</h1>
+<p>Documentação oficial do cliente de música para Android. Aprenda a instalar, configurar e usar o aplicativo; explore sua arquitetura, código-fonte, processo de build e limitações conhecidas.</p>
+<span class="pill">Versão documentada: 0.1</span><span class="pill">Android 8.0+</span><span class="pill">Projeto independente</span>
+<div class="actions"><a class="btn" href="https://github.com/sharkzzkk/Dizzer/releases/latest/download/dizzer-universal.apk">Baixar APK universal</a><a class="btn alt" href="https://github.com/sharkzzkk/Dizzer">Código-fonte no GitHub</a></div>
+</section>
+<div class="notice"><strong>Nota sobre a versão 0.1:</strong> remoção de voz, separação vocal e modo karaokê não fazem parte do Dizzer. Esses sistemas e seus controles foram removidos do código e da interface. O processamento de áudio disponível inclui velocidade, tom e reverberação.</div>
+<section class="grid">
+<article class="card"><h3>🎧 Várias fontes</h3><p>Spotify, YouTube Music e arquivos locais, com diferenças de recursos conforme o provedor e a conta.</p></article>
+<article class="card"><h3>🎚️ Reprodução</h3><p>Fila, serviço em segundo plano, efeitos, qualidade, crossfade e temporizador quando suportados.</p></article>
+<article class="card"><h3>🎼 Letras</h3><p>Letras sincronizadas, tradução/romanização quando disponível e suporte a arquivos LRC locais.</p></article>
+<article class="card"><h3>📱 Android</h3><p>MediaSession, notificação, controles de mídia, widgets, links e integração Android Auto.</p></article>
+<article class="card"><h3>🫧 Interface</h3><p>Jetpack Compose, superfícies Liquid Glass, ajustes visuais e idiomas selecionáveis.</p></article>
+<article class="card"><h3>🧩 Código aberto</h3><p>Arquitetura Kotlin, Compose, Media3, Rust/JNI, bibliotecas de terceiros e instruções para contribuir.</p></article>
+</section>
+<section class="section" id="indice"><h2>Índice da documentação</h2><p class="lead">A documentação foi dividida em guias especializados para facilitar a consulta.</p><ol class="toc">
+<li><a href="GUIA.md">Manual completo do usuário</a></li><li><a href="FAQ.md">Perguntas frequentes e solução de problemas</a></li><li><a href="ARQUITETURA.md">Arquitetura e código-fonte</a></li><li><a href="DEVELOPMENT.md">Compilação, testes e releases</a></li><li><a href="CONTRIBUIR.md">Como contribuir</a></li><li><a href="PRIVACIDADE.md">Privacidade, permissões e segurança</a></li><li><a href="AUDIT-0.1.md">Auditoria e estado da versão 0.1</a></li><li><a href="FDROID.md">Preparação para F-Droid</a></li><li><a href="../README.md">README em português</a></li><li><a href="../README.en.md">README em inglês</a></li><li><a href="https://github.com/sharkzzkk/Dizzer/releases">Histórico de releases</a></li><li><a href="https://github.com/sharkzzkk/Dizzer/issues">Issues e suporte técnico</a></li>
+</ol></section>
+<section class="section" id="guia"><h2>O que é o Dizzer</h2><p class="lead">Um cliente Android que conecta diferentes fontes de música em uma interface comum. O catálogo e a conta continuam pertencendo aos provedores originais.</p>
+<div class="columns"><article class="panel"><h3>Spotify</h3><ul><li>Conta Premium necessária para reprodução suportada.</li><li>Configuração guiada de autenticação e Client ID próprio para recursos da Web API.</li><li>Player baseado em librespot; caminho Soloist experimental em dispositivos compatíveis.</li><li>Connect e funções sociais dependem de conta, rede e disponibilidade do serviço.</li></ul></article><article class="panel"><h3>YouTube Music</h3><ul><li>Recursos públicos podem funcionar sem login.</li><li>Login Google opcional para biblioteca pessoal suportada.</li><li>Pesquisa e resolução de streams usam componentes próprios do projeto/dependências.</li><li>Endpoints remotos podem mudar e afetar reprodução.</li></ul></article><article class="panel"><h3>Arquivos locais</h3><ul><li>Leitura da biblioteca de áudio do Android.</li><li>Metadados e capas dependem do arquivo e das tags.</li><li>Formatos protegidos ou incompatíveis podem não tocar.</li></ul></article></div>
+</section>
+<section class="section" id="instalacao"><h2>Instalação e primeiro uso</h2><p class="lead">O pacote oficial é um APK universal publicado nas Releases do GitHub.</p>
+<ol><li>Abra <a href="https://github.com/sharkzzkk/Dizzer/releases">Releases</a> e baixe <code>dizzer-universal.apk</code>.</li><li>Abra o APK e permita a instalação para a origem usada, se o Android solicitar.</li><li>Confirme no instalador do sistema.</li><li>Escolha Spotify ou YouTube Music no primeiro uso.</li><li>Conclua a autenticação/configuração da fonte escolhida.</li></ol>
+<div class="notice"><strong>Migração pré-0.1:</strong> a assinatura foi redefinida. Desinstale a instalação anterior antes de instalar 0.1. Faça backup de dados pessoais primeiro. Atualizações a partir de 0.1 devem manter a assinatura atual.</div>
+</section>
+<section class="section" id="recursos"><h2>Recursos do aplicativo</h2><p class="lead">O que o usuário encontra no Dizzer 0.1, com observações sobre dependências e limites.</p>
+<div class="columns">
+<article class="panel"><h3>Player e fila</h3><p>Controles de reprodução, busca na faixa quando suportada, fila, rádio/autoplay, capa ou vídeo quando disponível, timer de sono e picture-in-picture para conteúdo compatível.</p></article>
+<article class="panel"><h3>Efeitos de áudio</h3><p>Velocidade, pitch independente quando suportado, reverb e presets como Slowed + Reverb. A cadeia varia por backend e saída.</p></article>
+<article class="panel"><h3>Qualidade e volume</h3><p>Seleção de qualidade quando a fonte expõe opções e normalização de volume nos caminhos compatíveis. Formato/bitrate dependem do stream ou arquivo.</p></article>
+<article class="panel"><h3>Letras</h3><p>Sincronização por palavra ou linha, tradução e romanização quando oferecidas pelas fontes de letra. Arquivos locais podem usar LRC e tags.</p></article>
+<article class="panel"><h3>Biblioteca e descoberta</h3><p>Busca, início, playlists, álbuns, artistas, curtidas, lançamentos e rádio, respeitando o conjunto de operações que cada backend oferece.</p></article>
+<article class="panel"><h3>Downloads e offline</h3><p>Downloads e cache dependem do fluxo e da fonte. Cache temporário não é garantia de download permanente nem de acesso offline indefinido.</p></article>
+<article class="panel"><h3>Connect e social</h3><p>Dispositivo Connect, Jams, atividade de amigos, créditos e playlists semelhantes podem aparecer conforme conta e disponibilidade do Spotify.</p></article>
+<article class="panel"><h3>Android Auto e widgets</h3><p>O serviço de mídia expõe a navegação compatível. A visibilidade no carro depende da versão do Android Auto e das políticas do aparelho.</p></article>
+<article class="panel"><h3>Personalização</h3><p>Material de vidro, blur, refração, tonalidade, fosco, modo visual mais leve, telas escuras e escolha independente de idioma.</p></article>
+</div>
+<h3>Telas do aplicativo</h3><div class="shots">
+<figure><img src="screenshots/player-2.png" alt="Tela do player"><figcaption>Player</figcaption></figure>
+<figure><img src="screenshots/lyrics-2.png" alt="Tela de letras"><figcaption>Letras sincronizadas</figcaption></figure>
+<figure><img src="screenshots/effects-2.png" alt="Painel de efeitos"><figcaption>Efeitos de áudio</figcaption></figure>
+<figure><img src="screenshots/artist-2.png" alt="Página de artista"><figcaption>Artista</figcaption></figure>
+<figure><img src="screenshots/album-2.png" alt="Página de álbum"><figcaption>Álbum</figcaption></figure>
+<figure><img src="screenshots/glass-3.png" alt="Configurações visuais"><figcaption>Ajustes do vidro</figcaption></figure>
+</div>
+</section>
+<section class="section" id="tecnico"><h2>Por dentro do código-fonte</h2><p class="lead">A interface conversa com uma camada de backend comum; o serviço de mídia controla os motores específicos.</p>
+<pre>Jetpack Compose UI
+       │
+MediaController / MediaSession
+       │
+PlaybackService (foreground)
+       │
+MusicBackend
+   ┌───┴───────────────┐
+SpotifyBackend     YouTubeBackend
+librespot/Rust     ExoPlayer
+Web API/Connect    NewPipe / InnerTube</pre>
+<table><thead><tr><th>Diretório</th><th>Função</th></tr></thead><tbody>
+<tr><td><code>src/app/</code></td><td>Aplicativo Android, interface, serviços e recursos.</td></tr>
+<tr><td><code>src/app/src/main/java/dev/shark/dizzer/</code></td><td>Código Kotlin principal organizado por domínio.</td></tr>
+<tr><td><code>src/app/src/main/res/</code></td><td>Strings localizadas, temas, layouts e recursos Android.</td></tr>
+<tr><td><code>src/app/src/main/AndroidManifest.xml</code></td><td>Permissões, Activities, Services, receivers e intents.</td></tr>
+<tr><td><code>src/innertube/</code></td><td>Cliente InnerTube para recursos autenticados YouTube Music.</td></tr>
+<tr><td><code>src/native/</code></td><td>Código Rust e integração com librespot.</td></tr>
+<tr><td><code>src/native/vendor/</code></td><td>Crates mantidos localmente com patches.</td></tr>
+<tr><td><code>src/native-dsp/</code></td><td>Fontes de processamento digital usadas no build.</td></tr>
+<tr><td><code>docs/</code></td><td>Pages, guias, auditoria e capturas de tela.</td></tr>
+<tr><td><code>.github/workflows/</code></td><td>CI, testes, builds e publicação automatizada.</td></tr>
+</tbody></table>
+<p>Para uma descrição mais detalhada dos contratos de backend, ciclo de reprodução, concorrência, permissões e componentes nativos, leia <a href="ARQUITETURA.md">Arquitetura e código-fonte</a>. Instruções de toolchain e assinatura estão em <a href="DEVELOPMENT.md">Desenvolvimento</a>.</p>
+</section>
+<section class="section" id="build"><h2>Compilar e testar</h2><p class="lead">O build combina Gradle/Android, toolchain Rust e bibliotecas nativas.</p>
+<p>Requisitos documentados: JDK 21, Android SDK platform 37, build-tools 36.0.0, NDK 28.2.13676358, CMake 3.22.1, Rust stable e cargo-ndk 4.1.2.</p>
+<pre>cd src
+./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest</pre>
+<p>O build local padrão é direcionado a arm64. O fluxo de release constrói as bibliotecas ARM de 32 e 64 bits e empacota o APK universal. Consulte <a href="DEVELOPMENT.md">o guia completo de desenvolvimento</a> antes de assinar ou publicar.</p>
+</section>
+<section class="section" id="seguranca"><h2>Privacidade, permissões e segurança</h2><p class="lead">A comunicação de rede é necessária para autenticação, catálogo, reprodução, letras e atualizações.</p>
+<p>O manifesto declara permissões de internet, estado da rede, wake lock, áudio, serviços em primeiro plano, notificações, instalação de pacotes e leitura de áudio local. A lista exata e a finalidade de cada uma estão em <a href="PRIVACIDADE.md">Privacidade e permissões</a>.</p>
+<ul><li>Nunca compartilhe tokens, cookies, senha, Client Secret ou keystore.</li><li>Revise relatórios técnicos antes de enviá-los.</li><li>Use apenas releases do repositório oficial.</li><li>O instalador Android exige confirmação do usuário para instalar atualizações.</li></ul>
+</section>
+<section class="section" id="faq"><h2>FAQ rápido</h2>
+<details><summary>O Dizzer é oficial do Spotify ou Google?</summary><p>Não. É um projeto independente e não afiliado, patrocinado ou endossado por esses provedores.</p></details>
+<details><summary>Posso usar Spotify gratuito?</summary><p>Não para reprodução Spotify suportada pelo cliente; é necessária uma conta Premium. YouTube Music oferece recursos públicos sem login.</p></details>
+<details><summary>O removedor de voz/ karaokê ainda existe?</summary><p>Não. Foi removido do app e do código na versão 0.1.</p></details>
+<details><summary>Por que letras não aparecem?</summary><p>Nem toda faixa tem letra correspondente. A busca depende de metadados e serviços externos.</p></details>
+<details><summary>Por que o YouTube Music parou de tocar?</summary><p>O provedor pode alterar endpoints e formatos. Atualize o Dizzer e consulte o FAQ completo.</p></details>
+<details><summary>Como relatar um problema?</summary><p>Abra uma issue com versão, Android, aparelho, backend, passos e resultado observado. Remova dados privados dos logs.</p></details>
+<p>Veja a página <a href="FAQ.md">FAQ completa</a> para mais de 20 perguntas e procedimentos de diagnóstico.</p>
+</section>
+<section class="section" id="projeto"><h2>Projeto, licenças e responsabilidade</h2><p>O Dizzer integra bibliotecas de código aberto e se comunica com serviços de terceiros. Cada componente conserva seus próprios termos e avisos de licença; consulte a tabela de créditos no <a href="../README.md#projetos-de-terceiros">README</a>, os arquivos LICENSE e os avisos incluídos no código.</p><p>O projeto não garante disponibilidade permanente dos serviços externos. O usuário é responsável por observar os termos aplicáveis, leis locais e direitos sobre conteúdos reproduzidos.</p><p>O status de preparação para F-Droid é acompanhado em <a href="FDROID.md">F-Droid</a>; preparação ou solicitação não significa aprovação nem reprodutibilidade validada.</p></section>
+<footer><p><strong>Dizzer 0.1</strong> · Mantido por Shark · <a href="https://github.com/sharkzzkk/Dizzer">GitHub</a> · <a href="https://github.com/sharkzzkk/Dizzer/releases">Releases</a> · <a href="https://github.com/sharkzzkk/Dizzer/issues">Issues</a></p><p>Documentação comunitária/técnica do projeto. Dizzer não é afiliado ao Spotify, Google ou YouTube.</p></footer>
+</main></body></html>
