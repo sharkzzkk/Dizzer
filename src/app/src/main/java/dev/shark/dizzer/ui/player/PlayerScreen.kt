@@ -543,9 +543,6 @@ fun PlayerScreen(
         if (sdkPlayback && panel == PlayerPanel.EFFECTS) panel = PlayerPanel.NONE
     }
 
-    /** Vocal reduction, read here so the effects panel can offer it too. */
-    val karaokeLevel by dev.shark.dizzer.playback.AudioEffects.karaoke
-        .collectAsStateWithLifecycle()
 
 
 
