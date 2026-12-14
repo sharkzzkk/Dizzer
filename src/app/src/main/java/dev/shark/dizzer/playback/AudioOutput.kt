@@ -665,7 +665,7 @@ class AudioOutput {
         writeAll(output, data, sizeInBytes, generation)
     }
 
-    /** Nothing the listener set changes the sound: no curve, no karaoke, no stretch, no room. */
+    /** Nothing the listener set changes the sound: no curve, no stretch, no room. */
     private fun effectsNeutral(): Boolean =
         speed == 1f && pitch == 1f &&
             !equalizer.isActive && reverbAmount == 0f
