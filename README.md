@@ -99,10 +99,6 @@ Rodado antes de abrir o app, o comando não encontra nada para compilar.
 
 - Velocidade e tom, cada um separado, mais reverb.
 - Presets: "slowed + reverb" em um toque, em qualquer música.
-- Remover voz (karaokê): abaixe a voz centralizada, com interruptor e slider
-  de intensidade no painel de efeitos. Funciona no Spotify, no YouTube Music
-  e em arquivos locais — reduz o que os dois canais estéreo têm em comum, então
-  o resultado varia conforme a mixagem e não é separação por IA.
 - Qualidade de streaming que acompanha a conexão, ou fixa.
 - Normalização de volume, de baixo a mais alto.
 
