@@ -100,10 +100,6 @@ Run before the app has been opened, the command finds nothing to compile.
 
 - Speed and pitch, each on its own, plus reverb.
 - Presets, so "slowed + reverb" is one tap on any song.
-- Remove vocals (karaoke): turn the centred voice down, with a switch and a
-  level slider in the effects panel. Works on Spotify, YouTube Music and
-  local files — it reduces what both stereo channels share, so results vary
-  by mix and it is not AI stem separation.
 - Streaming quality that follows the connection, or a fixed one.
 - Volume normalisation, from quiet to louder.
 
