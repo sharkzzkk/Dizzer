@@ -168,6 +168,11 @@ somewhere safe: lose it and no later build can update the installed apps.
 
 ## Notes for anyone reading the code
 
+**Karaoke is centre masking, not stem separation.** How the vocal reduction
+works on every playback path, why cloud separation APIs and on-device neural
+models are not the default, and what adopting them would take:
+[VOCAL-SEPARATION.md](VOCAL-SEPARATION.md).
+
 **`librespot-core` is patched.** A local copy under `native/vendor/`, wired in
 with `[patch.crates-io]`. Five changes: the advertised OS is pinned to
 `"linux"` so it agrees with the desktop client id, Mercury gained POST and

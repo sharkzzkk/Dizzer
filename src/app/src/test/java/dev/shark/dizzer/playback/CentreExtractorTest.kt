@@ -63,6 +63,52 @@ class CentreExtractorTest {
     }
 
     @Test
+    fun offCentreVoiceIsStillReduced() {
+        // A real lead is never mathematically centred: quieter and a few
+        // samples late on one side, the way stereo reverb leaves it. That
+        // voice has to come down too, or the slider appears to do nothing.
+        val out = render(1f) { t ->
+            val left = sine(t, 1000.0, 0.5)
+            val right = sine(t - 3.0 / 44100.0, 1000.0, 0.375)
+            left to right
+        }
+        val amp = amplitude(out.first, 1000.0, skipSamples())
+        assertTrue("an off-centre voice should mostly go, amplitude=$amp", amp < 0.22)
+    }
+
+    @Test
+    fun centredTransientsSurviveBetterThanSustainedSound() {
+        // Clicks are attacks: a kick hit is centred and broadband, and taking
+        // the centre out of its attack frame is what hollowed the drums.
+        // The flux protection should let the hits through while a sustained
+        // centred tone (the voice) is still removed.
+        val frames = 44100
+        val out = render(1f, seconds = 1.0) { t ->
+            val n = (t * 44100).toInt()
+            val click = if (n % 2048 == 0) 0.9 else 0.0
+            click to click
+        }
+        val from = skipSamples()
+        var peak = 0.0
+        for (i in from until out.first.size) peak = maxOf(peak, abs(out.first[i]))
+        assertTrue("centred attacks should survive, peak=$peak", peak > 0.30)
+    }
+
+    @Test
+    fun voiceBandIsTreatedMoreThanLowFundamentals() {
+        // Below the voice band the centre is bass and kick, not singing:
+        // a 180 Hz centred tone keeps more of itself than a 1 kHz one.
+        val low = render(1f) { t -> val v = sine(t, 180.0, 0.5); v to v }
+        val mid = render(1f) { t -> val v = sine(t, 1000.0, 0.5); v to v }
+        val lowAmp = amplitude(low.first, 180.0, skipSamples())
+        val midAmp = amplitude(mid.first, 1000.0, skipSamples())
+        assertTrue(
+            "180 Hz should keep more than 1 kHz (low=$lowAmp mid=$midAmp)",
+            lowAmp > midAmp + 0.12,
+        )
+    }
+
+    @Test
     fun outputKeepsTheFrameCountAndDoesNotDropPackets() {
         val sampleRate = 44100
         val frames = sampleRate

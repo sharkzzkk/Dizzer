@@ -104,7 +104,11 @@ class VocalAudioProcessorTest {
             processor.configure(AudioProcessor.AudioFormat(44_100, 2, C.ENCODING_PCM_16BIT))
             processor.flush()
             AudioEffects.setKaraoke(0f)
-            val expected = input.duplicate()
+            // Snapshot the expected samples, not the buffer: ByteBuffer's
+            // duplicate() does not preserve byte order (it comes back
+            // big-endian), so reading the duplicate back gave byte-swapped
+            // shorts and a perfectly good passthrough looked broken.
+            val expected = input.duplicate().order(ByteOrder.LITTLE_ENDIAN)
             processor.queueInput(input)
             val actual = processor.output.order(ByteOrder.LITTLE_ENDIAN)
             assertEquals(expected.remaining(), actual.remaining())

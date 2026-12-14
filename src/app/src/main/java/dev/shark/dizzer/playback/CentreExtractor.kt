@@ -84,6 +84,11 @@ class CentreExtractor {
     private val rightReal = FloatArray(WINDOW)
     private val rightImaginary = FloatArray(WINDOW)
 
+    /** Per-bin magnitudes of the previous frame, for transient detection. */
+    private val prevLeftMag = FloatArray(BINS)
+    private val prevRightMag = FloatArray(BINS)
+    private var havePrevFrame = false
+
     private val window = FloatArray(WINDOW) { i ->
         // Hann, and at three-quarters overlap it sums to a constant, so the
         // frames can be added back together without the level breathing.
@@ -108,6 +113,9 @@ class CentreExtractor {
         Arrays.fill(input, 0f)
         Arrays.fill(overlap, 0f)
         Arrays.fill(out, 0f)
+        Arrays.fill(prevLeftMag, 0f)
+        Arrays.fill(prevRightMag, 0f)
+        havePrevFrame = false
     }
 
     /**
@@ -216,6 +224,9 @@ class CentreExtractor {
         pending = 0
         Arrays.fill(input, 0f)
         Arrays.fill(overlap, 0f)
+        Arrays.fill(prevLeftMag, 0f)
+        Arrays.fill(prevRightMag, 0f)
+        havePrevFrame = false
         ensureOut(LATENCY_SAMPLES)
         Arrays.fill(out, 0, LATENCY_SAMPLES, 0f)
         ready = LATENCY_SAMPLES
@@ -240,6 +251,29 @@ class CentreExtractor {
         val lowBin = (KEEP_BELOW_HZ * WINDOW / rate).toInt().coerceIn(0, BINS - 1)
         val highBin = (KEEP_ABOVE_HZ * WINDOW / rate).toInt().coerceIn(lowBin, BINS - 1)
 
+        // Transient protection. Spectral flux against the previous frame says
+        // "something just attacked" — a kick or a snare hit is centred too,
+        // and removing the centre from its attack frame is what hollowed the
+        // drums out. Sustained sound (a held vocal note) has near-zero flux
+        // and is removed in full; an attack frame keeps most of its centre.
+        // The magnitudes are taken before any modification below.
+        var flux = 0f
+        var energy = 0f
+        for (bin in 0 until BINS) {
+            val lm = hypot(leftReal[bin], leftImaginary[bin])
+            val rm = hypot(rightReal[bin], rightImaginary[bin])
+            if (havePrevFrame) {
+                flux += max(0f, lm - prevLeftMag[bin]) + max(0f, rm - prevRightMag[bin])
+            }
+            energy += lm + rm
+            prevLeftMag[bin] = lm
+            prevRightMag[bin] = rm
+        }
+        havePrevFrame = true
+        val fluxRatio = if (energy > TINY) flux / energy else 0f
+        val transientScale = 1f - TRANSIENT_PROTECT *
+            ((fluxRatio - FLUX_START) / (FLUX_FULL - FLUX_START)).coerceIn(0f, 1f)
+
         for (bin in 0 until BINS) {
             val lr = leftReal[bin]
             val li = leftImaginary[bin]
@@ -248,7 +282,9 @@ class CentreExtractor {
 
             if (bin < lowBin || bin > highBin) continue
 
-            val removal = amount * centreWeight(lr, li, rr, ri)
+            val freq = bin.toFloat() * rate / WINDOW
+            val removal = amount * centreWeight(lr, li, rr, ri) *
+                bandWeight(freq) * transientScale
             if (removal <= 0f) continue
 
             // The common part, taken out of both channels. The difference
@@ -288,6 +324,25 @@ class CentreExtractor {
      * on both, and the further it is from there the less of the slider applies
      * to it.
      */
+    /**
+     * How strongly this frequency is treated as voice band, 0 to 1.
+     *
+     * The lead lives roughly between 250 Hz and 4 kHz; below that the centre
+     * is mostly bass and kick fundamentals, above it mostly sibilance and
+     * cymbal air, and taking those out at full strength is what made the
+     * result sound like a hole rather than a backing track. The taper is
+     * smooth on purpose — a hard edge in the mask is audible as a whistle at
+     * exactly the frequency where it sits.
+     */
+    private fun bandWeight(freq: Float): Float = when {
+        freq < KEEP_BELOW_HZ -> 0f
+        freq < VOICE_LOW_HZ -> (freq - KEEP_BELOW_HZ) / (VOICE_LOW_HZ - KEEP_BELOW_HZ)
+        freq < VOICE_HIGH_HZ -> 1f
+        freq < KEEP_ABOVE_HZ -> 1f - (1f - HIGH_TAPER) *
+            ((freq - VOICE_HIGH_HZ) / (KEEP_ABOVE_HZ - VOICE_HIGH_HZ))
+        else -> HIGH_TAPER
+    }
+
     private fun centreWeight(lr: Float, li: Float, rr: Float, ri: Float): Float {
         val leftSize = hypot(lr, li)
         val rightSize = hypot(rr, ri)
@@ -395,14 +450,37 @@ class CentreExtractor {
          * it — and the mask falls away smoothly rather than at an edge, which
          * is what keeps this from sounding like a gate.
          */
-        const val LEVEL_WIDTH = 0.28f
-        const val PHASE_WIDTH = 0.55f
+        // Wider than a textbook DUET mask, deliberately. A real lead vocal
+        // is never mathematically centred: stereo reverb decorrelates the
+        // channels in level (a few hundredths) and in phase (tenths of a
+        // radian at the top, where the room is widest). Narrow widths left
+        // most of that voice standing while still eating the perfectly
+        // centred kick. The widths are the tradeoff dial: too wide and
+        // centred instruments hollow out with the voice.
+        const val LEVEL_WIDTH = 0.45f
+        const val PHASE_WIDTH = 0.9f
 
         /** Below this the record keeps its bass and its kick, centred or not. */
         const val KEEP_BELOW_HZ = 120f
 
         /** And above this the air, where a voice has only its sibilance. */
         const val KEEP_ABOVE_HZ = 12_000f
+
+        /** Full-strength voice band: [VOICE_LOW_HZ] to [VOICE_HIGH_HZ]. */
+        const val VOICE_LOW_HZ = 250f
+        const val VOICE_HIGH_HZ = 4_000f
+
+        /** Removal strength remaining at [KEEP_ABOVE_HZ], after the taper. */
+        const val HIGH_TAPER = 0.35f
+
+        /**
+         * Spectral-flux ratio where transient protection starts ([FLUX_START],
+         * no protection) and reaches its full extent ([FLUX_FULL]).
+         * [TRANSIENT_PROTECT] is the most removal an attack frame keeps back.
+         */
+        const val FLUX_START = 0.25f
+        const val FLUX_FULL = 0.75f
+        const val TRANSIENT_PROTECT = 0.8f
 
         const val SCALE = 32768f
         const val TINY = 1e-7f
