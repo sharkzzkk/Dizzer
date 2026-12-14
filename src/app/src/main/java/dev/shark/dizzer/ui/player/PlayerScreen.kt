@@ -543,9 +543,6 @@ fun PlayerScreen(
         if (sdkPlayback && panel == PlayerPanel.EFFECTS) panel = PlayerPanel.NONE
     }
 
-    /** Bumped to open the karaoke control; see KaraokeDial. */
-    var karaokeExpand by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-
     /** Vocal reduction, read here so the effects panel can offer it too. */
     val karaokeLevel by dev.shark.dizzer.playback.AudioEffects.karaoke
         .collectAsStateWithLifecycle()
@@ -1402,7 +1399,6 @@ fun PlayerScreen(
                                         )
                                     }
                                     panel = PlayerPanel.LYRICS
-                                    karaokeExpand++
                                 }
                             }
 
@@ -1555,7 +1551,6 @@ fun PlayerScreen(
                                     isPlaying = state.isPlaying,
                                     onSeek = onSeek,
                                     backdrop = panelBackdrop,
-                                    expandSignal = karaokeExpand,
                                     alone = lyricsAlone,
                                 )
 
@@ -3081,8 +3076,6 @@ private fun LyricsStage(
     isPlaying: Boolean,
     onSeek: (Long) -> Unit,
     backdrop: Backdrop,
-    /** Bumped when somebody arrives here asking for the karaoke control. */
-    expandSignal: Int,
     /**
      * Read alone, with the rest of the player folded away: every line sharp,
      * so the ones around the sung line can be read as well. The blur is a
@@ -3286,10 +3279,6 @@ private fun LyricsStage(
             )
         }
 
-        // Beside the words rather than under them: a band across the panel took
-        // the room the lyrics need, for a control touched once a song.
-        val karaoke by dev.shark.dizzer.playback.AudioEffects.karaoke
-            .collectAsStateWithLifecycle()
         // Offered on every song with words. Where the document carries no
         // translation of its own the lines are put through a translator, so
         // there is always something behind the switch.
@@ -3326,21 +3315,8 @@ private fun LyricsStage(
             )
         }
 
-        // Not over the official SDK, whose audio never passes through the effect.
-        val sdkPlayback by dev.shark.dizzer.playback.websdk.WebSdkRecovery.inUse
-            .collectAsStateWithLifecycle()
-        if (!sdkPlayback && !optionsOpen) KaraokeDial(
-            amount = karaoke,
-            onChange = dev.shark.dizzer.playback.AudioEffects::setKaraoke,
-            backdrop = backdrop,
-            expandSignal = expandSignal,
-            modifier = Modifier
-                // Low on the left, just above the transport: the right side is
-                // taken by the translation and pronunciation toggles above it,
-                // and a full card there would cover both and the words.
-                .align(Alignment.BottomStart)
-                .padding(start = 6.dp, bottom = 6.dp),
-        )
+        // Vocal reduction is intentionally not rendered as a persistent card
+        // over the lyrics. It remains available from the compact effects panel.
     }
 }
 
@@ -3519,5 +3495,3 @@ private fun speedLabel(speed: Float): String {
     val format = java.text.DecimalFormat("0.##")
     return format.format(speed.toDouble()) + "×"
 }
-
-
