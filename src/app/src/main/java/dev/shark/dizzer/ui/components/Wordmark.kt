@@ -1,42 +1,39 @@
 package dev.shark.dizzer.ui.components
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.shark.dizzer.R
 import dev.shark.dizzer.ui.theme.Ink
 
 /**
- * The name, drawn rather than typeset.
+ * The app name in the header.
  *
- * One stroke width, right angles only, no curve anywhere. No font shipped
- * with Android says that — an ordinary display face does not match the angular ribbon mark — and pulling in a display face for five letters costs more
- * than the six letters do.
+ * This used to be rendered as a six-by-ten grid of thick, square-ended
+ * polylines. That looked acceptable at large sizes but became visibly jagged
+ * in the compact YouTube Music header, where diagonal joins and fractional
+ * pixels turned the name into a dark, uneven strip. Compose's text renderer
+ * gives the same high-quality antialiasing as the rest of the interface and
+ * scales cleanly on every density.
  *
- * So the letterforms are polylines on a 6×10 grid: orthogonal segments,
- * square caps and joins.
- *
- * Sized by its height: the width follows from the grid, so callers give this a
- * height and let it measure itself.
+ * Sized by its height: callers give it a height and let the text measure itself.
  */
 @Composable
 fun DizzerWordmark(
@@ -44,33 +41,18 @@ fun DizzerWordmark(
     modifier: Modifier = Modifier,
     color: Color = Ink,
 ) {
-    Canvas(
-        modifier
-            .height(height)
-            // 6 glyphs on an 8.5-unit advance, over a 12-unit box.
-            .width(height * (6f * 8.5f / 12f)),
-    ) {
-        val unit = size.height / 12f
-        // The stroke stays near one unit and the advance well over the glyph
-        // width, or the counters close up and the word turns into a dark block.
-        val stroke = unit * 1.15f
-        val path = Path()
-        GLYPHS.forEachIndexed { index, lines ->
-            val originX = index * 8.5f * unit + stroke / 2f
-            lines.forEach { points ->
-                points.forEachIndexed { at, (gx, gy) ->
-                    val x = originX + gx * unit
-                    val y = gy * unit + stroke / 2f
-                    if (at == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-            }
-        }
-        drawPath(
-            path,
-            color = color,
-            style = Stroke(width = stroke, cap = StrokeCap.Square, join = StrokeJoin.Miter),
-        )
-    }
+    val fontSize = with(LocalDensity.current) { height.toSp() }
+    Text(
+        text = "DIZZER",
+        color = color,
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Bold,
+        fontSize = fontSize,
+        lineHeight = fontSize,
+        letterSpacing = 0.035.em,
+        maxLines = 1,
+        modifier = modifier.heightIn(min = height),
+    )
 }
 
 /**
@@ -178,19 +160,3 @@ fun AppGlyph(size: Dp, modifier: Modifier = Modifier) {
         modifier = modifier.size(size),
     )
 }
-
-/** D I Z Z E R, as angular polylines on a 6×10 grid. */
-private val GLYPHS: List<List<List<Pair<Float, Float>>>> = listOf(
-    // D
-    listOf(listOf(0f to 0f, 4.5f to 0f, 6f to 1.5f, 6f to 8.5f, 4.5f to 10f, 0f to 10f, 0f to 0f)),
-    // I
-    listOf(listOf(0f to 0f, 6f to 0f), listOf(3f to 0f, 3f to 10f), listOf(0f to 10f, 6f to 10f)),
-    // Z
-    listOf(listOf(0f to 0f, 6f to 0f, 6f to 3f, 0f to 7f, 0f to 10f, 6f to 10f)),
-    // Z
-    listOf(listOf(0f to 0f, 6f to 0f, 6f to 3f, 0f to 7f, 0f to 10f, 6f to 10f)),
-    // E
-    listOf(listOf(6f to 0f, 0f to 0f, 0f to 10f, 6f to 10f), listOf(0f to 5f, 5f to 5f)),
-    // R
-    listOf(listOf(0f to 10f, 0f to 0f, 6f to 0f, 6f to 5f, 0f to 5f), listOf(3f to 5f, 6f to 10f)),
-)
