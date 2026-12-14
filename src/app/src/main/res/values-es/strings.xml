@@ -10,10 +10,8 @@
     <string name="clear">Borrar</string>
     <string name="clear_history">Vaciar</string>
     <string name="credits">Créditos</string>
-    <string name="karaoke">Karaoke</string>
     <string name="translation">Traducción</string>
     <string name="pronunciation">Pronunciación</string>
-    <string name="karaoke_on">Karaoke %d%%</string>
     <string name="pip_listen">Solo audio</string>
     <string name="remove_from_queue">Quitar de la cola</string>
     <string name="credits_none">Sin créditos</string>
