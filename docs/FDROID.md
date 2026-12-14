@@ -2,8 +2,8 @@
 
 Status: upstream listing metadata published; request for packaging submitted:
 https://gitlab.com/fdroid/rfp/-/work_items/4524
-Inclusion and the buildserver recipe are not yet validated. No playback
-feature has been removed.
+Inclusion and the buildserver recipe are not yet validated. The vocal-removal and karaoke systems were removed in version 0.1; the current
+playback feature set is described in the user guide.
 
 Local verification (last checked before the 0.1 release): `./gradlew :app:assembleRelease --offline`
 completed successfully with JDK 21 and Rust 1.97.1. This used existing local
