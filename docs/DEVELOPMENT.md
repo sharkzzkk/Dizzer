@@ -1,84 +1,36 @@
 # Developing Dizzer
 
-Everything about building Dizzer and finding your way around its code. For
-what the app does and how to install it, see the [README](../README.md)
-([português](../README.md), [English](../README.en.md)).
+Este documento cobre o ambiente de desenvolvimento, arquitetura, compilação, testes, assinatura e publicação. Para o manual do usuário, consulte [GUIA.md](GUIA.md); para o mapa técnico do código, [ARQUITETURA.md](ARQUITETURA.md).
 
-The project lives in [`src/`](../src/): every command below is run from there.
+O projeto vive em `src/`: execute os comandos Gradle a partir desse diretório.
 
-> **0.1 reset:** version numbering restarted at 0.1 and the release signing
-> key was regenerated. The application ID and Kotlin namespace remain
-> `dev.shark.dizzer` (source paths therefore retain `dev/shark/dizzer`), but
-> because the certificate changed, builds before 0.1 cannot be updated in
-> place — uninstall the old app once. From 0.1 on, the signing key below must
-> never be regenerated, or every following release breaks the same way again.
+> **Migração 0.1:** a numeração reiniciou em 0.1 e a chave de assinatura foi regenerada. O application ID e namespace continuam `dev.shark.dizzer`. Instalações anteriores a 0.1 precisam ser desinstaladas uma vez. A chave de release da linha 0.1 deve ser preservada em todas as versões seguintes.
 
-This `docs/` folder, the READMEs and the licence sit at the repository root.
+## Arquitetura
 
-- [Architecture](#architecture)
-- [Building](#building)
-- [Signing a release build](#signing-a-release-build)
-- [Releases and the download link](#releases-and-the-download-link)
-- [Audit notes for 0.1](AUDIT-0.1.md)
-- [Notes for anyone reading the code](#notes-for-anyone-reading-the-code)
-
-## Architecture
-
-```
-┌───────────────────────────────────────────────────────────┐
-│ Compose UI                                                │
-├───────────────────────────────────────────────────────────┤
-│ MediaController ──► MediaSession                          │  notification, lock screen, Bluetooth
-├───────────────────────────────────────────────────────────┤
-│ PlaybackService                                           │  foreground service, owns the player
-├───────────────────────────────────────────────────────────┤
-│ MusicBackend            selected once, swapped on change  │
-├──────────────────────────┬────────────────────────────────┤
-│ SpotifyBackend           │ YouTubeBackend                 │
-│   LibrespotPlayer        │   ExoPlayer                    │
-│     : SimpleBasePlayer   │     + YouTubeStreamResolver    │
-├─────────────────┬────────┼──────────────────┬─────────────┤
-│ Web API (HTTPS) │ JNI ──►│ NewPipeExtractor │ innertube   │
-│ search, top     │ libsq… │ search, streams  │ the account │
-│ tracks, devices │ libre… │ anonymous        │ library     │
-└─────────────────┴────────┴──────────────────┴─────────────┘
+```text
+Compose UI → MediaController → MediaSession
+                         ↓
+                 PlaybackService
+                         ↓
+                    MusicBackend
+                 /               \
+        SpotifyBackend       YouTubeBackend
+        librespot / Rust     ExoPlayer
+        Web API / Connect    NewPipe / InnerTube
 ```
 
-Spotify plays through [librespot](https://github.com/librespot-org/librespot):
-audio is streamed in-process by a native Rust core, reached over JNI. YouTube
-Music plays through ExoPlayer.
+O contrato `MusicBackend` separa a interface dos provedores. Recursos ausentes em um backend devem ser representados de forma previsível, sem obrigar telas compartilhadas a conhecerem particularidades do serviço.
 
-`MusicBackend` is the seam: every catalogue read and the `Player` itself come
-from it, so no screen has to know which service is answering. A backend that
-cannot do something, as YouTube Music has no Connect device list, returns the
-empty value rather than throwing, and that is what keeps one UI usable on both.
+Spotify usa o núcleo librespot integrado via JNI e Rust; determinadas operações de conta usam a Web API configurada pelo usuário. YouTube Music usa NewPipeExtractor para operações públicas/resolução e o módulo `src/innertube/` para biblioteca autenticada. A reprodução é entregue ao ExoPlayer.
 
-On the YouTube side the split is by what needs an account, not by preference.
-Search, trending and stream URLs are public and go through NewPipeExtractor,
-which is why the app works before anyone signs in and for anyone who never does.
-The library is the account's own, so it goes through the vendored
-[`src/innertube/`](../src/innertube/) module with the session cookie attached.
+## Requisitos
 
-On the Spotify side the catalogue comes from the access point
-(`src/native/src/catalog.rs`), not from `api.spotify.com`: the Web API meters
-requests per application, and there is no streaming endpoint there at all. The
-Web API is used only where the access point has nothing to offer: search, the
-account's top tracks, the Connect device list and editing playlists. That is why
-Dizzer asks you to register an application of your own.
-
-The player keeps no copy of the engine's state: `LibrespotPlayer` reports only
-what the engine has confirmed by event. That is why the seek bar never runs
-ahead of the audio.
-
-## Building
-
-Requirements (the same ones CI installs, see [`.github/actions/setup`](../.github/actions/setup/action.yml)):
-
-- JDK 21 (the code targets Java 17)
-- Android SDK platform 37, build-tools 36.0.0, CMake 3.22.1 and
-  **NDK 28.2.13676358**
-- Rust (stable) with the Android targets
-- `cargo-ndk` 4.1.2
+- JDK 21 (código Java alvo 17).
+- Android SDK platform 37 e build-tools 36.0.0.
+- NDK 28.2.13676358 e CMake 3.22.1.
+- Rust stable com targets Android.
+- cargo-ndk 4.1.2.
 
 ```bash
 rustup target add aarch64-linux-android armv7-linux-androideabi
@@ -86,129 +38,63 @@ cargo install cargo-ndk --version 4.1.2 --locked
 sdkmanager --install "ndk;28.2.13676358"
 ```
 
-Then, from `src/`:
+## Compilar e testar
 
 ```bash
 cd src
 ./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest
 ```
 
-The `cargoBuild` task cross-compiles the core and copies the `.so` files into
-`app/src/main/jniLibs`. A local build makes the `arm64-v8a` APK alone. The release workflow builds the additional 32-bit native libraries to assemble one universal APK; `-Pdizzer.allAbis=true` enables all ABI variants for local testing.
-
-Tests: `./gradlew :app:testDebugUnitTest`.
-
-Tools that regenerate assets are run from `src/` too, and write into `../docs`:
+O build local padrão compila arm64. Para incluir todas as ABIs configuradas no projeto durante teste local:
 
 ```bash
-python3 -m pip install --user Pillow  # once, for icon generation
-python3 tools/icon.py            # every launcher/notification icon, from app/icon-src/dizzer.jpg
-python3 tools/social-preview.py  # docs/social-preview.png (macOS font required)
+./gradlew :app:assembleDebug -Pdizzer.allAbis=true
 ```
 
-## Signing a release build
+O task `cargoBuild` compila o núcleo Rust e copia bibliotecas para `app/src/main/jniLibs`. O fluxo de release compila arm64 e armeabi-v7a e publica um único APK universal.
 
-The release build is signed with a real key when `keystore.properties` exists
-beside the project, and with the debug key otherwise. The file and the keystore
-are both ignored by git and must stay that way.
+## Assinatura de release
+
+O build de release usa `keystore.properties` quando presente. O arquivo e o keystore são ignorados pelo Git e nunca devem ser commitados.
 
 ```bash
 keytool -genkey -v -keystore dizzer-release.jks -keyalg RSA \
         -keysize 2048 -validity 10000 -alias dizzer
+base64 -w0 dizzer-release.jks
 ```
 
-```properties
-# keystore.properties, never commit this
-storeFile=dizzer-release.jks
-storePassword=…
-keyAlias=dizzer
-keyPassword=…
-```
+Configure os secrets do GitHub Actions: `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` e `SIGNING_KEY_PASSWORD`. Guarde backup seguro do keystore. Trocar/perder a chave impede que instalações existentes recebam atualização no lugar.
 
-## Releases and the download link
+## Releases
 
-The release workflow assembles the ABI variants and publishes exactly one file:
-`dizzer-universal.apk`. That single APK works across 32-bit and 64-bit Android
-devices. Before uploading, the workflow removes existing APK attachments from
-the target release so reruns cannot leave duplicate ABI or versioned packages.
-The current release is `v0.1` (`versionName = "0.1"`, `versionCode = 1`). The release workflow may replace the APK attached to this same release while the version remains 0.1. A future version name creates a fresh release.
-The in-app updater uses the same universal APK.
+O release atual é `v0.1`, `versionName = "0.1"`, `versionCode = 1`. O artefato distribuído é `dizzer-universal.apk`. Uma execução de workflow só significa publicação concluída quando o job termina com sucesso e o arquivo aparece na página Releases.
 
+## Dependências nativas e fontes
 
-If the link gives a 404, the workflow has not finished (or failed): check the
-**Actions** tab, and that **Releases** on the repository page lists a release
-with `dizzer-universal.apk`.
+Bungee é obtido em tag fixada durante o build; o núcleo librespot contém patches locais em `native/vendor/`. Não substitua dependências por cópias não auditadas. Atualizações de NewPipeExtractor podem ser necessárias quando mudanças do YouTube afetam extração de streams.
 
-### Signing with your own key (do this once)
+## Notas de engenharia
 
-The release workflow now refuses to publish unless a persistent signing
-key is configured. This is essential: hosted CI runners are disposable, so a
-debug key generated on one run is not the key from the next run. Android
-rejects an APK signed with a different certificate as an update.
+- Estado de reprodução deve refletir eventos confirmados pelo motor.
+- Evite reconstruir a fila em callbacks de posição frequentes.
+- Serializar refresh de token evita concorrência com refresh tokens rotativos.
+- MediaSession precisa resolver MediaItems enviados por controllers externos.
+- Faça rede e I/O fora da thread principal.
+- Preserve as ABIs publicadas e o minSdk.
+- Nunca exponha Authorization, cookies ou tokens nos logs.
+- Não documente funções que não existem no código atual.
 
-Create one release key and keep a secure backup. Do not regenerate it for a
-future version: losing it means existing installations signed with it cannot
-be updated in place.
+## Funcionalidades removidas
 
-```bash
-keytool -genkey -v -keystore dizzer-release.jks -keyalg RSA \
-        -keysize 2048 -validity 10000 -alias dizzer
-base64 -w0 dizzer-release.jks    # macOS: base64 -i dizzer-release.jks
-```
+Remoção vocal, máscara central, `CentreExtractor`, `VocalAudioProcessor`, controles e UI de karaokê foram removidos na linha 0.1. Não reintroduza referências antigas em documentação, strings ou testes. Letras sincronizadas permanecem como recurso normal de letras; não são o sistema de karaokê removido.
 
-**One-time migration warning (0.1):** the pre-0.1 releases were wiped and the
-signing key regenerated for 0.1. An APK signed before the reset cannot be
-updated in place by 0.1 or anything after it. Back up anything important,
-uninstall the old Dizzer once, then install 0.1. Every release from 0.1 on
-uses the same persistent key and updates in place.
+## Documentos relacionados
 
-Then add four secrets under **Settings → Secrets and variables → Actions**:
-`SIGNING_KEYSTORE_BASE64` (the output above), `SIGNING_STORE_PASSWORD`,
-`SIGNING_KEY_ALIAS` (`dizzer`) and `SIGNING_KEY_PASSWORD`. Keep the `.jks` file
-somewhere safe: lose it and no later build can update the installed apps.
-
-## Notes for anyone reading the code
-
-**Karaoke is centre masking, not stem separation.** How the vocal reduction
-works on every playback path, why cloud separation APIs and on-device neural
-models are not the default, and what adopting them would take:
-[VOCAL-SEPARATION.md](VOCAL-SEPARATION.md).
-
-**`librespot-core` is patched.** A local copy under `native/vendor/`, wired in
-with `[patch.crates-io]`. Five changes: the advertised OS is pinned to
-`"linux"` so it agrees with the desktop client id, Mercury gained POST and
-header fields so listening events can be posted, the session carries a language
-so artwork comes back in it, a non-premium account no longer exits the process,
-and audio keys are retried, remembered and their refusals reported. All five are explained in
-[src/native/vendor/README.md](../src/native/vendor/README.md).
-
-**OAuth uses the keymaster client id on a fixed port.** The redirect has to be
-exactly `http://127.0.0.1:5588/login`, the only one registered for that id, and
-the socket must be bound to the IPv4 loopback explicitly: on Android
-`InetAddress.getLoopbackAddress()` answers `::1` and the browser then fails the
-redirect with `ERR_CONNECTION_REFUSED`.
-
-**`MediaSession.Callback` is not optional.** A session never hands a
-controller's `MediaItem`s to the player directly; it asks the app to resolve
-them first, and the default implementation rejects every item without a
-playable URI. Ours carry only a `mediaId`, so without `onAddMediaItems` the call
-vanishes silently.
-
-**Do not rebuild the playlist in `getState()`.** It runs on every
-`invalidateState`, which includes each position update: rebuilding dozens of
-`MediaItemData` twice a second makes enough garbage to be heard as stuttering.
-The list is cached and dropped only when the queue actually changes.
-
-**Keep NewPipeExtractor current.** YouTube breaks extraction deliberately and
-often, and a version a few months stale does not fail loudly: v0.24.6 still
-searched fine while every stream answered "The page needs to be reloaded". If
-YouTube playback stops working and search does not, bump that version first.
-
-**`vergen` is pinned to 9.0.6.** `librespot-core` 0.8.0's build script does not
-compile against 9.1.0, a semver-compatible bump that changed the `Add` trait.
-The pin lives in `native/Cargo.lock`.
-
-**Token refresh is serialised.** `TokenStore.validAccessToken()` takes a mutex
-before refreshing. Spotify rotates refresh tokens, so without it two parallel
-requests around expiry would each refresh and the loser would save a token that
-is already dead. It is the bug behind the random logouts in most other clients.
+- [Manual do usuário](GUIA.md)
+- [Arquitetura](ARQUITETURA.md)
+- [FAQ](FAQ.md)
+- [Privacidade e permissões](PRIVACIDADE.md)
+- [Contribuir](CONTRIBUIR.md)
+- [Auditoria 0.1](AUDIT-0.1.md)
+- [Preparação F-Droid](FDROID.md)
