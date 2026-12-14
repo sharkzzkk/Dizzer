@@ -545,11 +545,6 @@ class AudioOutput {
         writtenFrames = 0L
         lastPlaybackHead = 0L
         playbackHeadWraps = 0L
-        // A seek, a track change, a new output format and release all end the
-        // stream the extractor was holding audio for. Its tail belongs to the
-        // previous stream and must not be played over the next one.
-        vocals.reset()
-        karaokeActive = false
     }
 
     private fun flushBuffered(output: AudioTrack, resume: Boolean) {
@@ -629,19 +624,6 @@ class AudioOutput {
         val currentSpeed = speed
         val currentPitch = pitch
 
-        // Before anything else touches the audio: this reads where each sound
-        // sits between the two channels, and a stretcher that has resynthesised
-        // them no longer has the same two channels. See CentreExtractor.
-        val karaoke = AudioEffects.karaoke.value
-        if (karaoke > 0f) {
-            vocals.apply(data, sizeInBytes, channels, sampleRate, karaoke)
-            karaokeActive = true
-        } else if (karaokeActive) {
-            // Put the slider at zero and the audio must be the record again
-            // on this very packet, not one window of wet signal later.
-            vocals.reset()
-            karaokeActive = false
-        }
 
         // The platform does it below this app when the light path is chosen, so
         // the packets go out untouched and the rate is set on the track itself.
@@ -685,7 +667,7 @@ class AudioOutput {
 
     /** Nothing the listener set changes the sound: no curve, no karaoke, no stretch, no room. */
     private fun effectsNeutral(): Boolean =
-        AudioEffects.karaoke.value == 0f && speed == 1f && pitch == 1f &&
+        speed == 1f && pitch == 1f &&
             !equalizer.isActive && reverbAmount == 0f
 
     /**
@@ -704,13 +686,6 @@ class AudioOutput {
 
     fun writeFloat(data: ByteBuffer, sizeInBytes: Int, sampleRate: Int, channels: Int) {
         if (discarding) return
-        // The neutral path below never reaches write(), so this is the only
-        // place a float stream can notice the effect being put away. Without
-        // it the extractor keeps a stale tail and the next enable plays it.
-        if (AudioEffects.karaoke.value <= 0f && karaokeActive) {
-            vocals.reset()
-            karaokeActive = false
-        }
         takenUs.addAndGet(sizeInBytes * 1_000_000L / (sampleRate.toLong() * channels * 4).coerceAtLeast(1))
         val samples = sizeInBytes / 4
         // A view of its own: the caller's buffer keeps the byte order it had.
@@ -724,7 +699,7 @@ class AudioOutput {
             android.util.Log.i(
                 TAG,
                 if (neutral) "lossless path: as decoded" else "lossless path off: equaliser ${equalizer.isActive}, " +
-                    "karaoke ${AudioEffects.karaoke.value}, speed $speed, pitch $pitch, reverb $reverbAmount",
+                    "speed $speed, pitch $pitch, reverb $reverbAmount",
             )
         }
         if (!neutral) {
@@ -817,21 +792,12 @@ class AudioOutput {
     /**
      * Writes one packet of Spotify's DJ talking: as it is, past every effect.
      *
-     * Speed, pitch, karaoke and the room are the listener's choices about the
-     * music, and the DJ is not the music: slowed and reverbed it was a voice
-     * nobody chose to hear that way, and the karaoke took its words out. The
-     * effects come back with the next packet of music. See `speaking` in the
-     * vendored player for how the engine tells the two apart.
+     * Speed, pitch and the room are the listener's choices about the music.
+     * The effects come back with the next packet. See `speaking` in the player.
      */
     @Suppress("unused")
     fun writeVoice(data: ByteBuffer, sizeInBytes: Int, sampleRate: Int, channels: Int) {
         if (discarding) return
-        // Music queued in the extractor would otherwise be heard under the
-        // DJ's line, a window after the music stopped.
-        if (karaokeActive) {
-            vocals.reset()
-            karaokeActive = false
-        }
         val (output, generation) = synchronized(this) {
             val output = ensureTrack(sampleRate, channels) ?: return
             output to bufferGeneration
@@ -875,12 +841,6 @@ class AudioOutput {
         dev.shark.dizzer.backend.spotify.SpotifyDj.setSpeaking(false)
     }
 
-    /** Takes the middle of the stage away; see [CentreExtractor]. */
-    private val vocals = CentreExtractor()
-
-    /** Whether [vocals] holds audio that still has to be cleared. */
-    @Volatile
-    private var karaokeActive = false
 
     /** The listener's curve for whatever is plugged in; see [Equalizer]. */
     private val equalizer = EqualizerFilter()
