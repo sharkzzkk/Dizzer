@@ -537,7 +537,7 @@ fun PlayerScreen(
     onAnotherDevice: Boolean = false,
 ) {
     var panel by remember { mutableStateOf(PlayerPanel.NONE) }
-    // The official SDK mixes its own audio: no effects or karaoke reach it.
+    // The official SDK mixes its own audio: no effects reach it.
     val sdkPlayback by dev.shark.dizzer.playback.websdk.WebSdkRecovery.inUse.collectAsStateWithLifecycle()
     LaunchedEffect(sdkPlayback) {
         if (sdkPlayback && panel == PlayerPanel.EFFECTS) panel = PlayerPanel.NONE
@@ -1364,44 +1364,6 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            // Says so in words, over whatever the slot is
-                            // showing.
-                            //
-                            // The lit microphone says it to whoever is looking
-                            // at the control; this says it to whoever comes
-                            // back to a song that sounds wrong and does not
-                            // remember why. It rides above the cover rather
-                            // than beside the title, where the transport
-                            // already has all the room it needs.
-                            val karaokeAmount by dev.shark.dizzer.playback.AudioEffects.karaoke
-                                .collectAsStateWithLifecycle()
-                            // Not over the lyrics, where the karaoke's own
-                            // control is on screen and the source's credit
-                            // takes this same line: the two were drawn on top
-                            // of each other (#79).
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = !sdkPlayback && panel != PlayerPanel.LYRICS,
-                                enter = fadeIn(tween(220)),
-                                exit = fadeOut(tween(180)),
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .then(androidx.compose.ui.Modifier)
-
-                            ) {
-                                KaraokeBadge(karaokeAmount, upperBackdrop) {
-                                    // One tap asking for this turns it on, at the
-                                    // default level, on the way to the control:
-                                    // arriving at an open dial that changed
-                                    // nothing is what made it read as broken.
-                                    if (karaokeAmount <= 0f) {
-                                        dev.shark.dizzer.playback.AudioEffects.setKaraoke(
-                                            KARAOKE_DEFAULT_AMOUNT,
-                                        )
-                                    }
-                                    panel = PlayerPanel.LYRICS
-                                }
-                            }
-
                             // No sleeve on this screen any more.
                             //
                             // What used to sit here was the square cover, drawn
@@ -1573,11 +1535,9 @@ fun PlayerScreen(
                                         speed = state.speed,
                                         pitch = state.pitch,
                                         reverb = reverb,
-                                        karaoke = karaokeLevel,
                                         onSpeed = onSpeed,
                                         onPitch = onPitch,
                                         onReverb = onReverb,
-                                        onKaraoke = dev.shark.dizzer.playback.AudioEffects::setKaraoke,
                                         presets = presets,
                                         onApplyPreset = onApplyPreset,
                                         onSavePreset = onSavePreset,
@@ -2868,51 +2828,6 @@ internal fun Controls(
  * bar has. A capsule with equal sides is a circle, so no separate shape is
  * needed.
  */
-/**
- * A word for the setting that is quietly changing the record.
- *
- * Small, unclickable and out of the way: it is a note to self, not a control.
- * The control is the microphone at the other end of the panel.
- */
-@Composable
-private fun KaraokeBadge(amount: Float, backdrop: Backdrop, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .padding(top = 4.dp)
-            .clip(dev.shark.dizzer.ui.glass.shapes.ContinuousCapsule())
-            // A way to the thing it is talking about: the lyrics, with the
-            // control open. A label about a setting that cannot be reached from
-            // where it is read is half a message.
-            .pressable(onClick, pressedScale = 0.94f)
-            // The app's material, not a grey plate: it sits among glass and a
-            // painted rectangle is the one thing that reads as pasted on.
-            .liquidGlass(
-                config = LocalGlassEffectConfig.current,
-                shape = dev.shark.dizzer.ui.glass.shapes.ContinuousCapsule(),
-                ownBackdrop = backdrop,
-                highlightAlpha = BarHighlightAlpha,
-            )
-            .padding(horizontal = 12.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            PhosphorIcons.Fill.MicrophoneStage,
-            contentDescription = null,
-            // White, like the control it refers to: an accent pulled from the
-            // cover lands anywhere, including on the cover itself.
-            tint = GlassInk,
-            modifier = Modifier.size(13.dp),
-        )
-        Text(
-            if (amount > 0f) stringResource(R.string.karaoke_on, (amount * 100).toInt())
-            else stringResource(R.string.karaoke),
-            style = MaterialTheme.typography.labelMedium,
-            color = GlassInk,
-            modifier = Modifier.padding(start = 6.dp),
-        )
-    }
-}
-
 @Composable
 private fun RoundGlassButton(
     backdrop: Backdrop,
@@ -3263,7 +3178,7 @@ private fun LyricsStage(
                 source = lyrics?.source,
                 backdrop = backdrop,
                 onClick = { optionsOpen = true },
-                // At the top of the column the translation and the karaoke
+                // At the top of the column the translation
                 // stand in, above them. With no words there is no
                 // translation to sit above, so it takes that place instead.
                 modifier = Modifier
@@ -3289,9 +3204,6 @@ private fun LyricsStage(
                 onChange = { translated = it },
                 backdrop = backdrop,
                 modifier = Modifier
-                    // Above the karaoke dial, in the same column: the two are
-                    // the panel's controls, and a second one loose on the other
-                    // side would read as belonging to something else.
                     .align(Alignment.BottomEnd)
                     .padding(end = 6.dp, bottom = 56.dp),
             )
@@ -3315,8 +3227,6 @@ private fun LyricsStage(
             )
         }
 
-        // Vocal reduction is intentionally not rendered as a persistent card
-        // over the lyrics. It remains available from the compact effects panel.
     }
 }
 
