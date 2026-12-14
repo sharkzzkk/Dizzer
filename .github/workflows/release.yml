@@ -119,6 +119,14 @@ jobs:
               --notes "Dizzer $version. One universal APK for Android devices." \
               --latest
           fi
+          # 0.1 is a rolling release while the version is intentionally held.
+          # Keep its source archive on the same commit as the APK, rather than
+          # leaving the original tag pointing at an older build.
+          ref_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')
+          if [ "$ref_sha" != "$GITHUB_SHA" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" \
+              -f sha="$GITHUB_SHA" -F force=true >/dev/null
+          fi
           while IFS= read -r asset; do
             [ -n "$asset" ] || continue
             gh release delete-asset "$tag" "$asset" --yes
