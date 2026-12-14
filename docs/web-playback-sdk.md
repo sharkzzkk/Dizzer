@@ -1,6 +1,7 @@
 # Official Spotify Web Playback SDK recovery
 
-Branch: `web-playback`.
+Integrated in `main`. The validation below is a historical record of the Web
+Playback SDK implementation and does not replace a test of the current APK.
 
 Dizzer offers additional setup when the native Spotify engine explicitly reports an account-level audio-key refusal. Generic network failures and individual unavailable tracks do not activate this path. Accounts that work with native playback keep using it.
 
@@ -26,7 +27,7 @@ The runtime is owned by the normal playback service; its hidden WebView survives
 
 The bridge is limited to the locally supplied HTTPS-origin document and the official SDK embedded frame. Only protected-media permission is granted. Logs exclude access tokens and server response bodies. Initialization times out after 45 seconds. Playback requests are cancellable and stale responses are ignored when the selection changes.
 
-## Validation (2026-10-04)
+## Historical validation record (2026-10-04)
 
 - Compiled and installed on A059 (Android 17), Android WebView 153.0.8010.39.
 - On-device DRM probe and app-owned OAuth succeeded. The user confirmed audible official SDK playback.

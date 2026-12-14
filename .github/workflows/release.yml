@@ -4,12 +4,12 @@ name: Release
 # links in the README (.../releases/latest/download/dizzer-universal.apk) work.
 #
 # It runs on its own after every push to main that changes the app, and by
-# hand from the Actions tab (Run workflow). A tag like v2.12.1 also works, as
+# hand from the Actions tab (Run workflow). A tag like v0.1 also works, as
 # long as it matches versionName in src/app/build.gradle.kts.
 #
-# The release is named after versionName (v2.12.1): a push that does not bump
-# the version replaces the APKs of that same release; bump versionName to
-# publish a new one.
+# The release is named after versionName (currently v0.1): a push that does not
+# bump the version replaces the APK attached to that same release. Bump
+# versionName and versionCode together to publish a new release.
 #
 # Signing is mandatory for releases. A debug keystore is generated per hosted
 # runner, so debug-signed APKs from separate runs cannot update each other.
@@ -43,11 +43,13 @@ jobs:
         id: version
         run: |
           version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' src/app/build.gradle.kts)
-          if [ -z "$version" ]; then
-            echo "::error::versionName not found in src/app/build.gradle.kts"
+          version_code=$(sed -n 's/^ *versionCode = \([0-9][0-9]*\)$/\1/p' src/app/build.gradle.kts)
+          if [ -z "$version" ] || [ -z "$version_code" ] || [ "$version_code" -le 0 ]; then
+            echo "::error::versionName and a positive integer versionCode are required in src/app/build.gradle.kts"
             exit 1
           fi
           echo "name=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$version_code" >> "$GITHUB_OUTPUT"
           # A tag that says one version over a build that says another would
           # publish an update the app then offers again forever.
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
@@ -137,5 +139,9 @@ jobs:
               gh release delete-asset "$old_tag" "$asset" --yes
             done < <(gh release view "$old_tag" --json assets --jq '.assets[].name')
           done < <(gh release list --limit 100 --json tagName --jq '.[].tagName')
-          echo "### Release $tag" >> "$GITHUB_STEP_SUMMARY"
-          echo "https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Release $tag"
+            echo "- versionName: $version"
+            echo "- versionCode: ${{ steps.version.outputs.code }}"
+            echo "- APK: https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/dizzer-universal.apk"
+          } >> "$GITHUB_STEP_SUMMARY"

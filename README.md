@@ -19,6 +19,7 @@
   <a href="#primeiro-uso"><b>Primeiro uso</b></a> ·
   <a href="#perguntas-frequentes"><b>FAQ</b></a> ·
   <a href="docs/DEVELOPMENT.md"><b>Desenvolvimento</b></a> ·
+  <a href="docs/AUDIT-0.1.md"><b>Auditoria 0.1</b></a> ·
   <a href="README.en.md"><b>English</b></a>
 </p>
 
@@ -179,8 +180,11 @@ ajustes.
 ## Perguntas frequentes
 
 **O Dizzer não aparece no Android Auto.**
-O Android Auto só lista apps instalados pela Play Store. Ative "Fontes
-desconhecidas" nas opções de desenvolvedor do Android Auto e o Dizzer aparece.
+O Dizzer fornece uma árvore de mídia para o Android Auto, mas a visibilidade
+depende da versão do Android Auto e do modo de instalação. Em aparelhos que
+ocultam apps fora da Play Store, ative "Fontes desconhecidas" nas opções de
+desenvolvedor do Android Auto, quando essa opção existir, e reinicie o Android
+Auto. A opção não está disponível em todos os aparelhos.
 
 **Posso usar uma conta gratuita do Spotify?**
 Não. Uma conta gratuita consegue entrar, mas o Spotify só transmite para um
@@ -200,6 +204,10 @@ e [Actions](https://github.com/sharkzzkk/Dizzer/actions): publique/torne públic
 o repositório e execute **Release → Run workflow** se ainda não houver uma
 release com `dizzer-universal.apk`. Um build terminado sem uma release publicada
 não cria um link de download público.
+
+**Posso atualizar uma instalação anterior a 0.1?**
+Não. A numeração e a assinatura foram reiniciadas na 0.1. Desinstale a versão
+anterior uma vez e instale a 0.1; as atualizações seguintes funcionarão normalmente.
 
 ## Aviso legal
 

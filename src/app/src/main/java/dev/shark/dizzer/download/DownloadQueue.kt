@@ -179,6 +179,10 @@ class DownloadQueue(
 
     private suspend fun drain() = coroutineScope {
         holdWatch()
+        // These sets only prevent duplicate work during one run. A failed
+        // lookup must be eligible again when connectivity wakes a new run.
+        extrasTried.clear()
+        coversTried.clear()
         run.clear()
         // Progress ticks come off the engine's event channel; see DownloadEvents.
         val ticks = launch {

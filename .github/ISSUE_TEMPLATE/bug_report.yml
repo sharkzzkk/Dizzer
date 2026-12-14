@@ -10,11 +10,43 @@ body:
     id: version
     attributes:
       label: App version
-      description: Settings → About shows it at the top.
-      placeholder: "2.3.1"
+      description: Include versionName and versionCode from Settings → About.
+      placeholder: "0.1 (versionCode 1)"
     validations:
       required: true
   - type: input
+    id: install
+    attributes:
+      label: Installation source
+      description: Where did you get this APK?
+      placeholder: "GitHub Release v0.1, universal APK"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the smallest sequence that makes the problem happen.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostic report
+      description: If the app closed or froze, attach Settings → About → Save a report.
+  - type: textarea
     id: phone
     attributes:
       label: Phone and Android version
@@ -31,16 +63,3 @@ body:
         - Both
     validations:
       required: true
-  - type: textarea
-    id: what
-    attributes:
-      label: What happened
-      description: What you did, what you expected, and what happened instead.
-    validations:
-      required: true
-  - type: textarea
-    id: report
-    attributes:
-      label: Report
-      description: |
-        If the app closed or froze, open it again and go to Settings → About → Save a report, then drag the file here. It has your account name and email taken out.

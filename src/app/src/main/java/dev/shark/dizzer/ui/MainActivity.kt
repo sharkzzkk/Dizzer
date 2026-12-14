@@ -19,6 +19,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
+import com.google.common.util.concurrent.ListenableFuture
 import dev.shark.dizzer.data.CatalogTrack
 import dev.shark.dizzer.playback.PlaybackService
 
@@ -37,6 +38,8 @@ private const val ACTION_TOGGLE = "dev.shark.dizzer.PIP_TOGGLE"
 class MainActivity : ComponentActivity() {
 
     private var controller by mutableStateOf<MediaController?>(null)
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var controllerGeneration = 0
 
     /**
      * Below Android 13 nothing applies the chosen language for us, so every
@@ -309,16 +312,24 @@ class MainActivity : ComponentActivity() {
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         super.onStart()
+        val generation = ++controllerGeneration
         val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
         val future = MediaController.Builder(this, token).buildAsync()
+        controllerFuture = future
         future.addListener(
             {
-                // The activity may already be stopping by the time this lands.
-                controller = runCatching { future.get() }.getOrNull()
+                val candidate = runCatching { future.get() }.getOrNull()
+                val active = generation == controllerGeneration &&
+                    lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+                if (!active) {
+                    candidate?.release()
+                    return@addListener
+                }
+                controller = candidate
                 // The floating window's own button has to say what it does now,
                 // and the system only redraws it when the parameters are set
                 // again.
-                controller?.addListener(object : androidx.media3.common.Player.Listener {
+                candidate?.addListener(object : androidx.media3.common.Player.Listener {
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
                         if (!inPictureInPicture) return
                         runCatching { setPictureInPictureParams(pipParams()) }
@@ -332,6 +343,9 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         touchRefreshRate.reset()
         runCatching { unregisterReceiver(listenRequest) }
+        ++controllerGeneration
+        controllerFuture?.cancel(false)
+        controllerFuture = null
         controller?.release()
         controller = null
         super.onStop()

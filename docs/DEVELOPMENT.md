@@ -19,6 +19,7 @@ This `docs/` folder, the READMEs and the licence sit at the repository root.
 - [Building](#building)
 - [Signing a release build](#signing-a-release-build)
 - [Releases and the download link](#releases-and-the-download-link)
+- [Audit notes for 0.1](AUDIT-0.1.md)
 - [Notes for anyone reading the code](#notes-for-anyone-reading-the-code)
 
 ## Architecture
@@ -71,7 +72,7 @@ ahead of the audio.
 
 ## Building
 
-Requirements (the same ones CI installs, see `src/.github/actions/setup`):
+Requirements (the same ones CI installs, see [`.github/actions/setup`](../.github/actions/setup/action.yml)):
 
 - JDK 21 (the code targets Java 17)
 - Android SDK platform 37, build-tools 36.0.0, CMake 3.22.1 and
@@ -101,7 +102,7 @@ Tools that regenerate assets are run from `src/` too, and write into `../docs`:
 
 ```bash
 python3 -m pip install --user Pillow  # once, for icon generation
-python3 tools/icon.py            # every launcher/notification icon, from app/icon-src/dizzer.png
+python3 tools/icon.py            # every launcher/notification icon, from app/icon-src/dizzer.jpg
 python3 tools/social-preview.py  # docs/social-preview.png (macOS font required)
 ```
 
@@ -130,13 +131,13 @@ The release workflow assembles the ABI variants and publishes exactly one file:
 `dizzer-universal.apk`. That single APK works across 32-bit and 64-bit Android
 devices. Before uploading, the workflow removes existing APK attachments from
 the target release so reruns cannot leave duplicate ABI or versioned packages.
-The release tag is `v<versionName>`; a new version name creates a fresh release.
+The current release is `v0.1` (`versionName = "0.1"`, `versionCode = 1`). The release workflow may replace the APK attached to this same release while the version remains 0.1. A future version name creates a fresh release.
 The in-app updater uses the same universal APK.
 
 
 If the link gives a 404, the workflow has not finished (or failed): check the
 **Actions** tab, and that **Releases** on the repository page lists a release
-with the APKs.
+with `dizzer-universal.apk`.
 
 ### Signing with your own key (do this once)
 

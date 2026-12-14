@@ -185,9 +185,17 @@ object DownloadExtras {
      * that way and the same cover is shared by every song on a record: keying
      * on the track would store one album's art a dozen times.
      */
-    fun fileOf(url: String, kind: String): File? =
-        if (kind == "art") artCache.computeIfAbsent(url) { Kept(look(kind, it)) }.value
-        else look(kind, url)
+    fun fileOf(url: String, kind: String): File? {
+        if (kind != "art") return look(kind, url)
+
+        // A cached answer can outlive the download it describes. Do not let a
+        // deleted cover look present until the process is restarted.
+        artCache[url]?.let { cached ->
+            if (cached.value?.exists() == true) return cached.value
+            artCache.remove(url, cached)
+        }
+        return look(kind, url)?.also { artCache[url] = Kept(it) }
+    }
 
     private fun look(kind: String, key: String): File? {
         val file = fileFor(kind, key) ?: return null
@@ -398,6 +406,10 @@ object DownloadExtras {
             fileFor(kind, trackUri)?.let { runCatching { it.delete() } }
             oldFileFor(kind, trackUri)?.let { runCatching { it.delete() } }
         }
+        // The artwork URL is stored in the track metadata, not in the cover
+        // filename. Clear memoised URL lookups after deleting the track's
+        // extras so a later re-download can fetch the cover again.
+        forgetArtAnswers()
     }
 
     /**

@@ -63,7 +63,10 @@ class PlaybackStore(context: Context) {
         }
         prefs.edit()
             .putString(KEY_STATE, json.encodeToString(SavedPlayback.serializer(), trimmed))
-            .apply()
+            // The queue is the recovery snapshot after process death. Confirm
+            // the small write before returning instead of leaving the newest
+            // position in an asynchronous editor that may never flush.
+            .commit()
     }
 
     fun load(): SavedPlayback? {
@@ -73,7 +76,7 @@ class PlaybackStore(context: Context) {
             ?.takeIf { it.tracks.isNotEmpty() }
     }
 
-    fun clear() = prefs.edit().remove(KEY_STATE).apply()
+    fun clear() = prefs.edit().remove(KEY_STATE).commit()
 
     private companion object {
         const val FILE_NAME = "dizzer_playback"
