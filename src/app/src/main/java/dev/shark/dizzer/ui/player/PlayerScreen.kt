@@ -543,10 +543,6 @@ fun PlayerScreen(
         if (sdkPlayback && panel == PlayerPanel.EFFECTS) panel = PlayerPanel.NONE
     }
 
-    /** Bumped to open the karaoke control; see KaraokeDial. */
-    var karaokeExpand by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-
-
 
     // The one panel whose contents are fetched rather than already here, and
     // the one nobody opens for most songs. Asking on open keeps a request per
@@ -1372,27 +1368,6 @@ fun PlayerScreen(
                             // remember why. It rides above the cover rather
                             // than beside the title, where the transport
                             // already has all the room it needs.
-                            val karaokeAmount by dev.shark.dizzer.playback.AudioEffects.karaoke
-                                .collectAsStateWithLifecycle()
-                            // Not over the lyrics, where the karaoke's own
-                            // control is on screen and the source's credit
-                            // takes this same line: the two were drawn on top
-                            // of each other (#79).
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = !sdkPlayback && panel != PlayerPanel.LYRICS,
-                                enter = fadeIn(tween(220)),
-                                exit = fadeOut(tween(180)),
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .then(androidx.compose.ui.Modifier)
-
-                            ) {
-                                KaraokeBadge(karaokeAmount, upperBackdrop) {
-                                    panel = PlayerPanel.LYRICS
-                                    karaokeExpand++
-                                }
-                            }
-
                             // No sleeve on this screen any more.
                             //
                             // What used to sit here was the square cover, drawn
@@ -1542,7 +1517,6 @@ fun PlayerScreen(
                                     isPlaying = state.isPlaying,
                                     onSeek = onSeek,
                                     backdrop = panelBackdrop,
-                                    expandSignal = karaokeExpand,
                                     alone = lyricsAlone,
                                 )
 
@@ -1623,6 +1597,29 @@ fun PlayerScreen(
                                 ) {
                                     Box(Modifier.fillMaxSize())
                                 }
+                            }
+                        }
+
+                        // This shortcut must be the last stage sibling. The
+                        // full-screen AnimatedContent used to cover its touch
+                        // target while leaving the badge visually visible.
+                        val karaokeAmount by dev.shark.dizzer.playback.AudioEffects.karaoke
+                            .collectAsStateWithLifecycle()
+                        AnimatedVisibility(
+                            visible = panel != PlayerPanel.LYRICS,
+                            enter = fadeIn(tween(220)),
+                            exit = fadeOut(tween(180)),
+                            modifier = Modifier.align(Alignment.TopCenter),
+                        ) {
+                            KaraokeBadge(karaokeAmount, upperBackdrop) {
+                                if (!sdkPlayback &&
+                                    dev.shark.dizzer.playback.AudioEffects.karaoke.value <= 0f
+                                ) {
+                                    dev.shark.dizzer.playback.AudioEffects.setKaraoke(
+                                        KARAOKE_DEFAULT_AMOUNT,
+                                    )
+                                }
+                                panel = PlayerPanel.LYRICS
                             }
                         }
                         }
@@ -3066,8 +3063,6 @@ private fun LyricsStage(
     isPlaying: Boolean,
     onSeek: (Long) -> Unit,
     backdrop: Backdrop,
-    /** Bumped when somebody arrives here asking for the karaoke control. */
-    expandSignal: Int,
     /**
      * Read alone, with the rest of the player folded away: every line sharp,
      * so the ones around the sung line can be read as well. The blur is a
@@ -3314,17 +3309,14 @@ private fun LyricsStage(
         // Not over the official SDK, whose audio never passes through the effect.
         val sdkPlayback by dev.shark.dizzer.playback.websdk.WebSdkRecovery.inUse
             .collectAsStateWithLifecycle()
-        if (!sdkPlayback && !optionsOpen) KaraokeDial(
+        if (!optionsOpen) KaraokeDial(
             amount = karaoke,
             onChange = dev.shark.dizzer.playback.AudioEffects::setKaraoke,
             backdrop = backdrop,
-            expandSignal = expandSignal,
+            enabled = !sdkPlayback,
             modifier = Modifier
-                // Low on the right, just above the transport — where Apple puts
-                // it, and out of the way of the line being sung, which sits in
-                // the middle of the panel.
-                .align(Alignment.BottomEnd)
-                .padding(end = 6.dp, bottom = 6.dp),
+                .align(Alignment.BottomStart)
+                .padding(start = 6.dp, bottom = 6.dp),
         )
     }
 }

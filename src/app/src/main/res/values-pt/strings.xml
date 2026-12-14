@@ -10,10 +10,14 @@
     <string name="clear">Limpar</string>
     <string name="clear_history">Limpar tudo</string>
     <string name="credits">Créditos</string>
-    <string name="karaoke">Karaoke</string>
+    <string name="karaoke">Remover voz</string>
     <string name="translation">Tradução</string>
     <string name="pronunciation">Pronúncia</string>
-    <string name="karaoke_on">Karaoke %d%%</string>
+    <string name="karaoke_on">Redução vocal %d%%</string>
+    <string name="karaoke_off">Desativado</string>
+    <string name="karaoke_description">Reduz vozes centralizadas em áudio estéreo. O resultado varia conforme a mixagem; não é separação de faixas por IA.</string>
+    <string name="karaoke_unavailable">Indisponível neste modo de reprodução</string>
+    <string name="karaoke_unavailable_detail">O player oficial do Spotify não entrega o áudio para os efeitos do Dizzer.</string>
     <string name="pip_listen">Só áudio</string>
     <string name="remove_from_queue">Remover da fila</string>
     <string name="credits_none">Sem créditos</string>
