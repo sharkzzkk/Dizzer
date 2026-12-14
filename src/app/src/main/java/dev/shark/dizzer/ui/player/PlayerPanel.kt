@@ -54,12 +54,12 @@ import com.adamglin.PhosphorIcons
 import com.adamglin.phosphoricons.Fill
 import com.adamglin.phosphoricons.Regular
 import com.adamglin.phosphoricons.regular.Plus
-import com.adamglin.phosphoricons.regular.MicrophoneStage
 import com.adamglin.phosphoricons.regular.SlidersHorizontal
 import com.adamglin.phosphoricons.regular.TextAa
+import com.adamglin.phosphoricons.regular.Waveform
 import com.adamglin.phosphoricons.fill.SlidersHorizontal
-import com.adamglin.phosphoricons.fill.MicrophoneStage
 import com.adamglin.phosphoricons.fill.TextAa
+import com.adamglin.phosphoricons.fill.Waveform
 import com.adamglin.phosphoricons.fill.Queue
 import com.adamglin.phosphoricons.fill.VinylRecord
 import com.adamglin.phosphoricons.regular.Queue
@@ -388,8 +388,8 @@ internal fun EffectsPanel(
         // from the one place.
         EffectSlider(
             label = stringResource(R.string.karaoke),
-            icon = PhosphorIcons.Regular.MicrophoneStage,
-            activeIcon = PhosphorIcons.Fill.MicrophoneStage,
+            icon = PhosphorIcons.Regular.Waveform,
+            activeIcon = PhosphorIcons.Fill.Waveform,
             value = karaoke,
             scale = LinearScale,
             reading = { if (it <= 0f) off else "${(it * 100).roundToInt()}%" },
