@@ -21,12 +21,8 @@
     <string name="clear">Clear</string>
     <string name="clear_history">Clear all</string>
     <string name="credits">Credits</string>
-    <string name="karaoke">Remove vocals</string>
     <string name="translation">Translation</string>
     <string name="pronunciation">Pronunciation</string>
-    <string name="karaoke_on">Vocal reduction %d%%</string>
-    <string name="karaoke_off">Off</string>
-    <string name="karaoke_description">Reduces centred vocals in stereo audio. Results vary by mix; this is not AI stem separation.</string>
     <string name="pip_listen">Listen only</string>
     <string name="remove_from_queue">Remove from queue</string>
     <string name="credits_none">Nobody credited</string>
@@ -581,7 +577,7 @@
     <string name="web_sdk_recovery_explainer">Spotify won’t play this account’s songs in Dizzer’s usual player. Dizzer can use Spotify’s official web player instead, signed in through your developer app.</string>
     <string name="web_sdk_enable">Enable playback</string>
     <string name="web_sdk_settings_title">Alternative Spotify playback</string>
-    <string name="web_sdk_limits">With this player, crossfade, audio effects, karaoke, sound quality and downloads are not available.</string>
+    <string name="web_sdk_limits">With this player, crossfade, audio effects, sound quality and downloads are not available.</string>
     <string name="web_sdk_settings_open">Configure web player</string>
     <string name="web_sdk_authorized">Spotify account authorized</string>
     <string name="playlist_description">Description (optional)</string>
