@@ -54,9 +54,11 @@ import com.adamglin.PhosphorIcons
 import com.adamglin.phosphoricons.Fill
 import com.adamglin.phosphoricons.Regular
 import com.adamglin.phosphoricons.regular.Plus
+import com.adamglin.phosphoricons.regular.MicrophoneStage
 import com.adamglin.phosphoricons.regular.SlidersHorizontal
 import com.adamglin.phosphoricons.regular.TextAa
 import com.adamglin.phosphoricons.fill.SlidersHorizontal
+import com.adamglin.phosphoricons.fill.MicrophoneStage
 import com.adamglin.phosphoricons.fill.TextAa
 import com.adamglin.phosphoricons.fill.Queue
 import com.adamglin.phosphoricons.fill.VinylRecord
