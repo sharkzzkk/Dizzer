@@ -137,9 +137,6 @@ fun PlayerPanelSection(
             .collectAsStateWithLifecycle()        // The official SDK mixes its own audio, so it has no effects to offer.
         val sdkPlayback by dev.shark.dizzer.playback.websdk.WebSdkRecovery.inUse
             .collectAsStateWithLifecycle()
-        // Vocal reduction is an effect like the others and lights this tab the
-        // same way; it used to light only the lyrics tab, where its control
-        // was the only place it could be changed.
         val effectsOn = speed != 1f || pitch != 1f || reverb > 0f
 
         val views = remember(sdkPlayback, showCover) {
