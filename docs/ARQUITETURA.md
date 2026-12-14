@@ -142,4 +142,4 @@ O CI é a referência para os builds automatizados. Um build local bem-sucedido 
 
 ## Componentes de terceiros
 
-O projeto integra software livre e serviços proprietários. A tabela de créditos e licenças do [README](../README.md#projetos-de-terceiros) é o índice inicial; consulte os avisos de cada dependência e os diretórios vendor para os termos aplicáveis.
+O projeto integra software livre e serviços proprietários. A tabela de créditos e licenças do [README](https://github.com/sharkzzkk/Dizzer/blob/main/README.md#projetos-de-terceiros) é o índice inicial; consulte os avisos de cada dependência e os diretórios vendor para os termos aplicáveis.
