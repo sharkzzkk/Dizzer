@@ -56,10 +56,8 @@ import com.adamglin.phosphoricons.Regular
 import com.adamglin.phosphoricons.regular.Plus
 import com.adamglin.phosphoricons.regular.SlidersHorizontal
 import com.adamglin.phosphoricons.regular.TextAa
-import com.adamglin.phosphoricons.regular.Waveform
 import com.adamglin.phosphoricons.fill.SlidersHorizontal
 import com.adamglin.phosphoricons.fill.TextAa
-import com.adamglin.phosphoricons.fill.Waveform
 import com.adamglin.phosphoricons.fill.Queue
 import com.adamglin.phosphoricons.fill.VinylRecord
 import com.adamglin.phosphoricons.regular.Queue
@@ -136,17 +134,13 @@ fun PlayerPanelSection(
         val pitch by dev.shark.dizzer.playback.AudioEffects.pitch
             .collectAsStateWithLifecycle()
         val reverb by dev.shark.dizzer.playback.AudioEffects.reverb
-            .collectAsStateWithLifecycle()
-        val karaoke by dev.shark.dizzer.playback.AudioEffects.karaoke
-            .collectAsStateWithLifecycle()
-        // The official SDK mixes its own audio, so it has no effects to offer.
+            .collectAsStateWithLifecycle()        // The official SDK mixes its own audio, so it has no effects to offer.
         val sdkPlayback by dev.shark.dizzer.playback.websdk.WebSdkRecovery.inUse
             .collectAsStateWithLifecycle()
-        val karaokeOn = karaoke > 0f && !sdkPlayback
         // Vocal reduction is an effect like the others and lights this tab the
         // same way; it used to light only the lyrics tab, where its control
         // was the only place it could be changed.
-        val effectsOn = speed != 1f || pitch != 1f || reverb > 0f || karaokeOn
+        val effectsOn = speed != 1f || pitch != 1f || reverb > 0f
 
         val views = remember(sdkPlayback, showCover) {
             listOfNotNull(
@@ -196,9 +190,6 @@ fun PlayerPanelSection(
                 activeIcon = PhosphorIcons.Fill.TextAa,
                 label = stringResource(R.string.lyrics),
                 selected = selected == views.indexOf(PlayerPanel.LYRICS),
-                // The karaoke lives in this view and keeps working with the
-                // panel shut; see the same halo on the effects tab.
-                marked = karaokeOn,
             ) { onSelect(PlayerPanel.LYRICS) }
             PanelTab(
                 icon = PhosphorIcons.Regular.Queue,
@@ -306,11 +297,9 @@ internal fun EffectsPanel(
     speed: Float,
     pitch: Float,
     reverb: Float,
-    karaoke: Float,
     onSpeed: (Float) -> Unit,
     onPitch: (Float) -> Unit,
     onReverb: (Float) -> Unit,
-    onKaraoke: (Float) -> Unit,
     presets: List<EffectPreset>,
     onApplyPreset: (EffectPreset) -> Unit,
     onSavePreset: (String) -> Unit,
@@ -368,8 +357,6 @@ internal fun EffectsPanel(
             onChange = onPitch,
             onReset = { onPitch(1f) },
         )
-
-        val off = stringResource(R.string.off)
         EffectSlider(
             label = stringResource(R.string.reverb),
             value = reverb,
@@ -380,29 +367,6 @@ internal fun EffectsPanel(
             onReset = { onReverb(0f) },
         )
 
-        // Vocal reduction lives here, with the other things done to the sound,
-        // and not only on the microphone in the lyrics: a listener who never
-        // opens the words had no way to reach it at all, on any player. It is
-        // the same setting the lyrics card writes — AudioEffects.karaoke —
-        // so YouTube Music, local files and the Spotify engine all take it
-        // from the one place.
-        EffectSlider(
-            label = stringResource(R.string.karaoke),
-            icon = PhosphorIcons.Regular.Waveform,
-            activeIcon = PhosphorIcons.Fill.Waveform,
-            value = karaoke,
-            scale = LinearScale,
-            reading = { if (it <= 0f) off else "${(it * 100).roundToInt()}%" },
-            backdrop = backdrop,
-            onChange = onKaraoke,
-            onReset = { onKaraoke(0f) },
-        )
-        Text(
-            text = stringResource(R.string.karaoke_description),
-            style = MaterialTheme.typography.bodySmall,
-            color = GlassInkDim,
-            modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
-        )
 
         // How late the words come, for the headphones in use (#143): the
         // sound reaches Bluetooth headphones a moment after the player has
