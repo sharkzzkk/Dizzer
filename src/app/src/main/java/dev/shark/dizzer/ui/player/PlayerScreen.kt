@@ -1379,7 +1379,7 @@ fun PlayerScreen(
                             // takes this same line: the two were drawn on top
                             // of each other (#79).
                             androidx.compose.animation.AnimatedVisibility(
-                                visible = karaokeAmount > 0f && !sdkPlayback && panel != PlayerPanel.LYRICS,
+                                visible = !sdkPlayback && panel != PlayerPanel.LYRICS,
                                 enter = fadeIn(tween(220)),
                                 exit = fadeOut(tween(180)),
                                 modifier = Modifier
@@ -2894,7 +2894,8 @@ private fun KaraokeBadge(amount: Float, backdrop: Backdrop, onClick: () -> Unit)
             modifier = Modifier.size(13.dp),
         )
         Text(
-            stringResource(R.string.karaoke_on, (amount * 100).toInt()),
+            if (amount > 0f) stringResource(R.string.karaoke_on, (amount * 100).toInt())
+            else stringResource(R.string.karaoke),
             style = MaterialTheme.typography.labelMedium,
             color = GlassInk,
             modifier = Modifier.padding(start = 6.dp),
