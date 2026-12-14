@@ -71,7 +71,13 @@ object AudioEffects {
         val wanted = amount.coerceIn(0f, 1f)
         if (wanted == _karaoke.value) return
         _karaoke.value = wanted
-        prefs?.edit()?.putFloat(KEY_KARAOKE, wanted)?.commit()
+        // `apply`, deliberately unlike reverb's `commit` above. This one is set
+        // continuously while a slider is dragged, and a synchronous disk write
+        // per move stalled the UI thread doing the dragging (and, when a caller
+        // set it from the audio side, the audio thread). The StateFlow above is
+        // already the live value every player reads; the write only has to
+        // survive eventually, not before the next frame.
+        prefs?.edit()?.putFloat(KEY_KARAOKE, wanted)?.apply()
     }
 
     fun load(context: Context) {

@@ -1,12 +1,12 @@
 # Dizzer — request for packaging
 
-- Application ID: `dev.shark.dizzer` (legacy package ID retained so existing Dizzer installations can upgrade in place)
+- Application ID: `dev.shark.dizzer`
 - Source: https://github.com/sharkzzkk/Dizzer
 - Releases: https://github.com/sharkzzkk/Dizzer/releases
 - Issue tracker: https://github.com/sharkzzkk/Dizzer/issues
 - License: GPL-3.0-or-later, with the lyrics view under AGPL-3.0 as documented
   in the upstream README. Please review the combined-work licensing.
-- Current release: 2.12.0 (versionCode 77)
+- Current release: 0.1 (versionCode 1)
 
 I am the upstream author and would like Dizzer included in F-Droid.
 Dizzer is an Android music client for Spotify Premium and YouTube Music with

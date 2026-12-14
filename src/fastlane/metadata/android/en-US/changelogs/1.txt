@@ -1,0 +1,1 @@
+Dizzer 0.1 — first release of the reset: karaoke/vocal reduction fixed on Spotify, YouTube Music and local files.

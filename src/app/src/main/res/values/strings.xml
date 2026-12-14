@@ -21,10 +21,12 @@
     <string name="clear">Clear</string>
     <string name="clear_history">Clear all</string>
     <string name="credits">Credits</string>
-    <string name="karaoke">Karaoke</string>
+    <string name="karaoke">Remove vocals</string>
     <string name="translation">Translation</string>
     <string name="pronunciation">Pronunciation</string>
-    <string name="karaoke_on">Karaoke %d%%</string>
+    <string name="karaoke_on">Vocal reduction %d%%</string>
+    <string name="karaoke_off">Off</string>
+    <string name="karaoke_description">Reduces centred vocals in stereo audio. Results vary by mix; this is not AI stem separation.</string>
     <string name="pip_listen">Listen only</string>
     <string name="remove_from_queue">Remove from queue</string>
     <string name="credits_none">Nobody credited</string>

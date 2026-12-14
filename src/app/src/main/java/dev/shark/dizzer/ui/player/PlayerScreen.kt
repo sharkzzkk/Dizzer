@@ -546,6 +546,10 @@ fun PlayerScreen(
     /** Bumped to open the karaoke control; see KaraokeDial. */
     var karaokeExpand by remember { androidx.compose.runtime.mutableIntStateOf(0) }
 
+    /** Vocal reduction, read here so the effects panel can offer it too. */
+    val karaokeLevel by dev.shark.dizzer.playback.AudioEffects.karaoke
+        .collectAsStateWithLifecycle()
+
 
 
     // The one panel whose contents are fetched rather than already here, and
@@ -1388,6 +1392,15 @@ fun PlayerScreen(
 
                             ) {
                                 KaraokeBadge(karaokeAmount, upperBackdrop) {
+                                    // One tap asking for this turns it on, at the
+                                    // default level, on the way to the control:
+                                    // arriving at an open dial that changed
+                                    // nothing is what made it read as broken.
+                                    if (karaokeAmount <= 0f) {
+                                        dev.shark.dizzer.playback.AudioEffects.setKaraoke(
+                                            KARAOKE_DEFAULT_AMOUNT,
+                                        )
+                                    }
                                     panel = PlayerPanel.LYRICS
                                     karaokeExpand++
                                 }
@@ -1565,9 +1578,11 @@ fun PlayerScreen(
                                         speed = state.speed,
                                         pitch = state.pitch,
                                         reverb = reverb,
+                                        karaoke = karaokeLevel,
                                         onSpeed = onSpeed,
                                         onPitch = onPitch,
                                         onReverb = onReverb,
+                                        onKaraoke = dev.shark.dizzer.playback.AudioEffects::setKaraoke,
                                         presets = presets,
                                         onApplyPreset = onApplyPreset,
                                         onSavePreset = onSavePreset,
@@ -3320,11 +3335,11 @@ private fun LyricsStage(
             backdrop = backdrop,
             expandSignal = expandSignal,
             modifier = Modifier
-                // Low on the right, just above the transport — where Apple puts
-                // it, and out of the way of the line being sung, which sits in
-                // the middle of the panel.
-                .align(Alignment.BottomEnd)
-                .padding(end = 6.dp, bottom = 6.dp),
+                // Low on the left, just above the transport: the right side is
+                // taken by the translation and pronunciation toggles above it,
+                // and a full card there would cover both and the words.
+                .align(Alignment.BottomStart)
+                .padding(start = 6.dp, bottom = 6.dp),
         )
     }
 }

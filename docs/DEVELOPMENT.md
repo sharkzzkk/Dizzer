@@ -6,7 +6,12 @@ what the app does and how to install it, see the [README](../README.md)
 
 The project lives in [`src/`](../src/): every command below is run from there.
 
-> **Compatibility note:** the Android application ID and Kotlin namespace remain `dev.shark.dizzer`. This legacy identifier is intentionally preserved so existing Dizzer installations can upgrade in place; source package paths therefore retain `dev/shark/dizzer`. The Gradle property `dizzer.allAbis` and the historical signing-key alias `dizzer` are also retained for build and signing compatibility.
+> **0.1 reset:** version numbering restarted at 0.1 and the release signing
+> key was regenerated. The application ID and Kotlin namespace remain
+> `dev.shark.dizzer` (source paths therefore retain `dev/shark/dizzer`), but
+> because the certificate changed, builds before 0.1 cannot be updated in
+> place — uninstall the old app once. From 0.1 on, the signing key below must
+> never be regenerated, or every following release breaks the same way again.
 
 This `docs/` folder, the READMEs and the licence sit at the repository root.
 
@@ -150,12 +155,11 @@ keytool -genkey -v -keystore dizzer-release.jks -keyalg RSA \
 base64 -w0 dizzer-release.jks    # macOS: base64 -i dizzer-release.jks
 ```
 
-**One-time migration warning:** releases previously built by CI without these
-secrets were signed by temporary debug keys. They cannot be re-signed to match
-an APK already installed on a phone. For the first install signed by this
-persistent key, back up anything important, uninstall the old Dizzer once, and
-then install the newly signed APK. After that, future releases made with this
-same key can update in place.
+**One-time migration warning (0.1):** the pre-0.1 releases were wiped and the
+signing key regenerated for 0.1. An APK signed before the reset cannot be
+updated in place by 0.1 or anything after it. Back up anything important,
+uninstall the old Dizzer once, then install 0.1. Every release from 0.1 on
+uses the same persistent key and updates in place.
 
 Then add four secrets under **Settings → Secrets and variables → Actions**:
 `SIGNING_KEYSTORE_BASE64` (the output above), `SIGNING_STORE_PASSWORD`,

@@ -70,12 +70,24 @@ object LocalPlayerFactory {
      */
     internal fun renderers(host: PlaybackHost) =
         object : androidx.media3.exoplayer.DefaultRenderersFactory(host.context) {
+            init {
+                // As on the YouTube player: decoders must not produce the float
+                // stream the 16-bit chain below would be bypassed for.
+                setEnableAudioFloatOutput(false)
+            }
+
             override fun buildAudioSink(
                 context: android.content.Context,
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ) = androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
-                .setEnableFloatOutput(enableFloatOutput)
+                // Not the factory's flag, and for the same reason as on the
+                // YouTube player: the chain below is 16-bit only, and a float
+                // stream (a 24-bit FLAC is the usual source) makes the vocal
+                // processor refuse the format and Media3 bypass it — karaoke
+                // off with nothing said, on exactly the files most likely to
+                // be sung along to.
+                .setEnableFloatOutput(false)
                 // The hardware path applies speed itself, below the processors,
                 // which would leave the vocoder with nothing to do and the
                 // platform doing it after all.

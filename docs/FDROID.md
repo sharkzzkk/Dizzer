@@ -10,12 +10,12 @@ completed successfully with JDK 21 and Rust 1.97.1. This used existing local
 dependency caches and native outputs; it is not a clean buildserver test or a
 reproducibility check. Docker and fdroidserver are not installed on this host.
 
-> **Compatibility note:** `dev.shark.dizzer` remains the legacy Android application ID so existing Dizzer installations can upgrade in place; it is not the user-facing app name.
+> **Compatibility note:** `dev.shark.dizzer` remains the application ID; it is not the user-facing app name. Versioning and signing restarted at 0.1, so pre-0.1 installs must be uninstalled once before installing 0.1.
 
 ## Listing
 
 English listing assets are in `src/fastlane/metadata/android/en-US`. The current
-release is 2.12.0, versionCode 77. Screenshots and icon are copied from the
+release is 0.1, versionCode 1. Screenshots and icon are copied from the
 existing documentation.
 
 ## Review questions

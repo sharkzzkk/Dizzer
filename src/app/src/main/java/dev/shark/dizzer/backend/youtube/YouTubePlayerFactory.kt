@@ -314,6 +314,15 @@ object YouTubePlayerFactory {
             )
 
             init {
+                // Sixteen-bit everywhere, on purpose. The processor chain below
+                // (karaoke, Bungee, equaliser, and Sonic into the mixer) is
+                // 16-bit only: a float stream makes VocalAudioProcessor refuse
+                // the format, Media3 marks the processor inactive, and karaoke
+                // silently never runs on that stream — which is how the dial
+                // moved on YouTube Music while the voice stayed. The sink is
+                // told the same thing in buildAudioSink, so neither side of the
+                // negotiation can hand the chain a float stream.
+                setEnableAudioFloatOutput(false)
                 // FFmpeg ahead of the phone's own decoders. Releasing a platform
                 // audio codec while another song is starting aborts the whole
                 // app on this hardware, inside MediaCodec's metrics
@@ -328,7 +337,9 @@ object YouTubePlayerFactory {
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ) = androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
-                .setEnableFloatOutput(enableFloatOutput)
+                // Not the factory's flag: see the init block. A float stream
+                // bypasses the whole 16-bit chain, karaoke included, silently.
+                .setEnableFloatOutput(false)
                 .setEnableAudioTrackPlaybackParams(false)
                 .setAudioOutputProvider(output)
                 // Karaoke, ahead of Sonic. The default chain was all this sink

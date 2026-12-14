@@ -135,13 +135,16 @@ fun PlayerPanelSection(
             .collectAsStateWithLifecycle()
         val reverb by dev.shark.dizzer.playback.AudioEffects.reverb
             .collectAsStateWithLifecycle()
-        val effectsOn = speed != 1f || pitch != 1f || reverb > 0f
         val karaoke by dev.shark.dizzer.playback.AudioEffects.karaoke
             .collectAsStateWithLifecycle()
         // The official SDK mixes its own audio, so it has no effects to offer.
         val sdkPlayback by dev.shark.dizzer.playback.websdk.WebSdkRecovery.inUse
             .collectAsStateWithLifecycle()
         val karaokeOn = karaoke > 0f && !sdkPlayback
+        // Vocal reduction is an effect like the others and lights this tab the
+        // same way; it used to light only the lyrics tab, where its control
+        // was the only place it could be changed.
+        val effectsOn = speed != 1f || pitch != 1f || reverb > 0f || karaokeOn
 
         val views = remember(sdkPlayback, showCover) {
             listOfNotNull(
@@ -301,9 +304,11 @@ internal fun EffectsPanel(
     speed: Float,
     pitch: Float,
     reverb: Float,
+    karaoke: Float,
     onSpeed: (Float) -> Unit,
     onPitch: (Float) -> Unit,
     onReverb: (Float) -> Unit,
+    onKaraoke: (Float) -> Unit,
     presets: List<EffectPreset>,
     onApplyPreset: (EffectPreset) -> Unit,
     onSavePreset: (String) -> Unit,
@@ -371,6 +376,28 @@ internal fun EffectsPanel(
             backdrop = backdrop,
             onChange = onReverb,
             onReset = { onReverb(0f) },
+        )
+
+        // Vocal reduction lives here, with the other things done to the sound,
+        // and not only on the microphone in the lyrics: a listener who never
+        // opens the words had no way to reach it at all, on any player. It is
+        // the same setting the lyrics card writes — AudioEffects.karaoke —
+        // so YouTube Music, local files and the Spotify engine all take it
+        // from the one place.
+        EffectSlider(
+            label = stringResource(R.string.karaoke),
+            value = karaoke,
+            scale = LinearScale,
+            reading = { if (it <= 0f) off else "${(it * 100).roundToInt()}%" },
+            backdrop = backdrop,
+            onChange = onKaraoke,
+            onReset = { onKaraoke(0f) },
+        )
+        Text(
+            text = stringResource(R.string.karaoke_description),
+            style = MaterialTheme.typography.bodySmall,
+            color = GlassInkDim,
+            modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
         )
 
         // How late the words come, for the headphones in use (#143): the

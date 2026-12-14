@@ -28,8 +28,6 @@
 | **Artist** | **Album** | **Glass settings** |
 | ![An artist's page](docs/screenshots/artist-2.png) | ![An album](docs/screenshots/album-2.png) | ![The glass settings](docs/screenshots/glass-3.png) |
 
-> Built from the source code of [Lelonio/Square](https://github.com/Lelonio/Square) — full credit to the creators of that repository.
-
 ---
 
 ## Install
@@ -101,7 +99,10 @@ Run before the app has been opened, the command finds nothing to compile.
 
 - Speed and pitch, each on its own, plus reverb.
 - Presets, so "slowed + reverb" is one tap on any song.
-- Karaoke: turn the voice down.
+- Remove vocals (karaoke): turn the centred voice down, with a switch and a
+  level slider in the effects panel. Works on Spotify, YouTube Music and
+  local files — it reduces what both stereo channels share, so results vary
+  by mix and it is not AI stem separation.
 - Streaming quality that follows the connection, or a fixed one.
 - Volume normalisation, from quiet to louder.
 
@@ -211,10 +212,6 @@ published on the Play Store, and you use it at your own risk. There is no
 warranty of any kind; see the licence.
 
 ## Credits and contact
-
-This app was built using the source code of
-**[Lelonio/Square](https://github.com/Lelonio/Square)**. Full credit to the
-creators of that repository.
 
 Dizzer is maintained by **Shark**.
 

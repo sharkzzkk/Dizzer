@@ -28,8 +28,6 @@
 | **Artista** | **Álbum** | **Ajustes do vidro** |
 | ![Página de artista](docs/screenshots/artist-2.png) | ![Um álbum](docs/screenshots/album-2.png) | ![Ajustes do vidro](docs/screenshots/glass-3.png) |
 
-> Feito a partir do código-fonte de [Lelonio/Square](https://github.com/Lelonio/Square) — todo o crédito aos criadores desse repositório.
-
 ---
 
 ## Instalação
@@ -100,7 +98,10 @@ Rodado antes de abrir o app, o comando não encontra nada para compilar.
 
 - Velocidade e tom, cada um separado, mais reverb.
 - Presets: "slowed + reverb" em um toque, em qualquer música.
-- Karaokê: abaixe a voz.
+- Remover voz (karaokê): abaixe a voz centralizada, com interruptor e slider
+  de intensidade no painel de efeitos. Funciona no Spotify, no YouTube Music
+  e em arquivos locais — reduz o que os dois canais estéreo têm em comum, então
+  o resultado varia conforme a mixagem e não é separação por IA.
 - Qualidade de streaming que acompanha a conexão, ou fixa.
 - Normalização de volume, de baixo a mais alto.
 
@@ -210,10 +211,6 @@ pode ser publicado na Play Store e você o usa por sua conta e risco. Não há
 garantia de nenhum tipo; veja a licença.
 
 ## Créditos e contato
-
-Para fazer este app foi utilizado o código-fonte do projeto
-**[Lelonio/Square](https://github.com/Lelonio/Square)**. Todo o crédito aos
-criadores desse repositório.
 
 O Dizzer é mantido por **Shark**.
 
