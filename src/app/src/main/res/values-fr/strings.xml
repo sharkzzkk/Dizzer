@@ -16,10 +16,8 @@
     <string name="clear">Effacer</string>
     <string name="clear_history">Tout effacer</string>
     <string name="credits">Crédits</string>
-    <string name="karaoke">Karaoké</string>
     <string name="translation">Traduction</string>
     <string name="pronunciation">Prononciation</string>
-    <string name="karaoke_on">Karaoké %d%%</string>
     <string name="pip_listen">Écouter seulement</string>
     <string name="remove_from_queue">Retirer de la file d\'attente</string>
     <string name="credits_none">Aucun crédit</string>
