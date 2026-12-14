@@ -147,74 +147,6 @@ class BungeeAudioProcessor : BaseAudioProcessor() {
  * different rate from the sound.
  */
 /**
- * The same vocal removal, for the players that are not the Spotify engine.
- *
- * In the chain before the stretcher, because the trick rests on what the two
- * channels have in common and a resynthesised pair no longer has the same two.
- * See [CentreExtractor].
- */
-@OptIn(UnstableApi::class)
-class VocalAudioProcessor : BaseAudioProcessor() {
-
-    private val vocals = CentreExtractor()
-
-    /** Whether [vocals] holds audio that still has to be cleared. */
-    private var active = false
-
-    override fun onConfigure(
-        inputAudioFormat: AudioProcessor.AudioFormat,
-    ): AudioProcessor.AudioFormat {
-        if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) {
-            throw AudioProcessor.UnhandledAudioFormatException(inputAudioFormat)
-        }
-        // A new format is a new stream: its bin frequencies and its tail are
-        // not the previous one's.
-        vocals.reset()
-        active = false
-        return inputAudioFormat
-    }
-
-    override fun onFlush() {
-        // Seek, track change, or a speed/pitch change rebuilt the chain. What
-        // the overlap-add had queued is before the new position.
-        vocals.reset()
-        active = false
-    }
-
-    override fun onReset() {
-        vocals.reset()
-        active = false
-    }
-
-    override fun queueInput(inputBuffer: ByteBuffer) {
-        val size = inputBuffer.remaining()
-        if (size == 0) return
-
-        val amount = AudioEffects.karaoke.value
-        val out = replaceOutputBuffer(size)
-        val start = out.position()
-        out.put(inputBuffer)
-        out.position(start)
-        if (amount > 0f) {
-            vocals.apply(
-                out,
-                size,
-                inputAudioFormat.channelCount,
-                inputAudioFormat.sampleRate,
-                amount,
-            )
-            active = true
-        } else if (active) {
-            // Back to the untouched mix on this packet, not one window later.
-            vocals.reset()
-            active = false
-        }
-        out.position(start)
-        out.limit(start + size)
-    }
-}
-
-/**
  * The equaliser, for the players that are not the Spotify engine.
  *
  * After the stretcher, so the bands sit where they were set whatever the speed
@@ -257,11 +189,9 @@ class BungeeProcessorChain(
 
     private var parameters = PlaybackParameters.DEFAULT
 
-    private val vocals = VocalAudioProcessor()
-
     private val equalizer = EqualizerAudioProcessor()
 
-    override fun getAudioProcessors(): Array<AudioProcessor> = arrayOf(vocals, bungee, equalizer, *after)
+    override fun getAudioProcessors(): Array<AudioProcessor> = arrayOf(bungee, equalizer, *after)
 
     override fun applyPlaybackParameters(
         playbackParameters: PlaybackParameters,
