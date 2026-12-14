@@ -1,10 +1,10 @@
 package dev.shark.dizzer.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -162,17 +163,18 @@ fun AppPlate(
  * The launcher icon is a tile: artwork on a coloured square, because that is
  * what a launcher draws. On a page of the app itself there is nothing for a
  * tile to sit on — it reads as a sticker of the icon rather than as the app's
- * own mark — so what is used is the note alone, in the page's ink.
+ * own mark — so the supplied artwork is shown as-is, without a monochrome
+ * tint that would flatten the illustration into a solid silhouette.
  *
  * Drawn from the same artwork the launcher icon came from — see
- * `app/icon-src/dizzer.svg` and `tools/icon.py`.
+ * `app/icon-src/dizzer.jpg` and `tools/icon.py`.
  */
 @Composable
-fun AppGlyph(size: Dp, modifier: Modifier = Modifier, tint: Color = Ink) {
-    Icon(
+fun AppGlyph(size: Dp, modifier: Modifier = Modifier) {
+    Image(
         painter = painterResource(R.drawable.ic_app_mark),
         contentDescription = null,
-        tint = tint,
+        contentScale = ContentScale.Fit,
         modifier = modifier.size(size),
     )
 }

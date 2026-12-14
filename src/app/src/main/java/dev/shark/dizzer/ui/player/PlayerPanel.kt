@@ -386,6 +386,8 @@ internal fun EffectsPanel(
         // from the one place.
         EffectSlider(
             label = stringResource(R.string.karaoke),
+            icon = PhosphorIcons.Regular.MicrophoneStage,
+            activeIcon = PhosphorIcons.Fill.MicrophoneStage,
             value = karaoke,
             scale = LinearScale,
             reading = { if (it <= 0f) off else "${(it * 100).roundToInt()}%" },
@@ -681,6 +683,8 @@ private object LinearScale : SliderScale {
 @Composable
 private fun EffectSlider(
     label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    activeIcon: androidx.compose.ui.graphics.vector.ImageVector? = icon,
     value: Float,
     scale: SliderScale,
     /**
@@ -708,6 +712,16 @@ private fun EffectSlider(
 
     Column(Modifier.padding(top = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(
+                    imageVector = if (shown > 0f) activeIcon ?: icon else icon,
+                    contentDescription = label,
+                    tint = if (shown > 0f) GlassInk else GlassInkDim,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .padding(end = 6.dp),
+                )
+            }
             Text(
                 label.uppercase(),
                 style = MaterialTheme.typography.labelLarge,
