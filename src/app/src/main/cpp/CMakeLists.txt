@@ -46,3 +46,16 @@ target_compile_definitions(spotstretch PRIVATE
     BUNGEE_VERSION="${BUNGEE_VERSION}")
 
 target_link_libraries(spotstretch PRIVATE pffft log)
+
+
+# Offline vocal separation, using CrispASR's pinned ggml runtime.
+set(CRISPASR_SO ${CMAKE_CURRENT_SOURCE_DIR}/../jniLibs/arm64-v8a/libcrispasr.so)
+if(NOT EXISTS ${CRISPASR_SO})
+    message(FATAL_ERROR "CrispASR runtime missing. Run :app:buildCrispAsrAndroid first.")
+endif()
+add_library(crispasr SHARED IMPORTED)
+set_target_properties(crispasr PROPERTIES IMPORTED_LOCATION ${CRISPASR_SO})
+add_library(vocalbridge SHARED vocal_separator.cpp)
+target_include_directories(vocalbridge PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../../native-dsp/crispasr/include)
+target_link_libraries(vocalbridge PRIVATE crispasr log)
