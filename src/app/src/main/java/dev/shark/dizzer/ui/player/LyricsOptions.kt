@@ -106,13 +106,15 @@ fun LyricsOptionsPanel(
     backdrop: Backdrop,
 ) {
     BackHandler(onBack = onDismiss)
-    val sources = remember(query.uri) { LyricsLibrary.survey(query).keys.toList() }
+    var refreshKey by remember(query) { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val sources = remember(query, refreshKey) { LyricsLibrary.survey(query).keys.toList() }
     // Absent: still asking. Present and null: asked, and it has nothing.
-    val answers = remember(query) { mutableStateMapOf<LyricsSource, Lyrics?>() }
-    val asked = remember(query) { mutableStateMapOf<LyricsSource, Boolean>() }
+    val answers = remember(query, refreshKey) { mutableStateMapOf<LyricsSource, Lyrics?>() }
+    val asked = remember(query, refreshKey) { mutableStateMapOf<LyricsSource, Boolean>() }
     // The song's own survey: what has answered already is there at once, and
     // only what is still on its way is waited for.
-    LaunchedEffect(query) {
+    LaunchedEffect(query, refreshKey) {
         LyricsLibrary.survey(query).forEach { (source, answer) ->
             launch {
                 answers[source] = runCatching { answer.await() }.getOrNull()
@@ -120,7 +122,6 @@ fun LyricsOptionsPanel(
             }
         }
     }
-    val scope = rememberCoroutineScope()
 
     // In the lyrics' own place rather than over them: the words make room
     // for this and come back when it closes, the way the player's other
@@ -137,6 +138,20 @@ fun LyricsOptionsPanel(
                 style = MaterialTheme.typography.titleLarge,
                 color = GlassInk,
                 modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "Rebuscar",
+                style = MaterialTheme.typography.labelLarge,
+                color = GlassInk,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .pressable({
+                        scope.launch {
+                            LyricsLibrary.refresh(query)
+                            refreshKey++
+                        }
+                    }, shape = RoundedCornerShape(50))
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
             )
             Icon(
                 PhosphorIcons.Regular.X,
