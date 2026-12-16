@@ -80,15 +80,14 @@ object NetEase {
             val id = song.optLong("id")
             if (id <= 0) continue
 
+            if (!TrackMatch.title(title, song.optString("name"))) continue
             val songArtists = (0 until (song.optJSONArray("artists")?.length() ?: 0)).mapNotNull {
-                song.optJSONArray("artists")?.optJSONObject(it)?.optString("name")?.lowercase()
+                song.optJSONArray("artists")?.optJSONObject(it)?.optString("name")
             }
-            val matchesArtist = !hasTargetArtist || songArtists.any { it.contains(targetArtistLower) || targetArtistLower.contains(it) }
-
-            // If we have a target artist, skip songs that don't match it
+            val matchesArtist = !hasTargetArtist || songArtists.any { TrackMatch.artist(artist, it) }
             if (hasTargetArtist && !matchesArtist) continue
-
             val songDur = song.optLong("duration", 0L)
+            if (!TrackMatch.duration(durationMs, songDur, 5_000L)) continue
             val diff = if (durationMs > 0 && songDur > 0) kotlin.math.abs(songDur - durationMs) else 0L
 
             if (diff < minDiff) {
