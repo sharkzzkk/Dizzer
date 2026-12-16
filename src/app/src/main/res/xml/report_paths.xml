@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the reports folder, so the share sheet can reach the report and nothing else in the cache. -->
+<!-- Private files explicitly shared by the app: diagnostic reports and vocal stems. -->
 <paths>
     <cache-path name="reports" path="reports/" />
+    <cache-path name="vocal-separation" path="vocal-separation/" />
 </paths>
