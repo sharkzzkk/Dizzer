@@ -88,6 +88,12 @@ object DownloadExtras {
 
     fun lyrics(trackUri: String): String? = recall("lyrics", trackUri)
 
+    /** Removes only the cached lyrics for a downloaded track; audio and other extras stay untouched. */
+    fun forgetLyrics(trackUri: String) {
+        fileFor("lyrics", trackUri)?.let { runCatching { it.delete() } }
+        oldFileFor("lyrics", trackUri)?.let { runCatching { it.delete() } }
+    }
+
     fun rememberCanvas(trackUri: String, raw: String) = remember("canvas", trackUri, raw)
 
     fun canvas(trackUri: String): String? = recall("canvas", trackUri)
