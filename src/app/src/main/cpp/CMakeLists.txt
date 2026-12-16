@@ -57,5 +57,5 @@ add_library(crispasr SHARED IMPORTED)
 set_target_properties(crispasr PROPERTIES IMPORTED_LOCATION ${CRISPASR_SO})
 add_library(vocalbridge SHARED vocal_separator.cpp)
 target_include_directories(vocalbridge PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../../native-dsp/crispasr/include)
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../../native-dsp/crispasr/include)
 target_link_libraries(vocalbridge PRIVATE crispasr log)
