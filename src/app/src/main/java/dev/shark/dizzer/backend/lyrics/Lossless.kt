@@ -91,13 +91,10 @@ object Lossless {
      */
     private fun pick(results: List<JSONObject>, durationMs: Long): String? = results
         .filter { it.optString("lyricsUrl").startsWith("http") }
+        .filter { TrackMatch.duration(durationMs, it.optLong("duration") * 1000L, 5_000L) }
         .minByOrNull { result ->
             val byWord = if (result.optString("timing_type") == "word") 0 else 1
-            val drift = if (durationMs > 0) {
-                abs(result.optLong("duration") * 1000 - durationMs)
-            } else {
-                0L
-            }
+            val drift = if (durationMs > 0) abs(result.optLong("duration") * 1000 - durationMs) else 0L
             byWord * 1_000_000L + drift
         }
         ?.optString("lyricsUrl")
