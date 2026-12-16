@@ -437,9 +437,10 @@ val buildCrispAsrAndroid by tasks.registering {
 
         if (!sourceDir.resolve("CMakeLists.txt").isFile) {
             sourceDir.parentFile.mkdirs()
-            run("git", "clone", "--recursive", "https://github.com/CrispStrobe/CrispASR.git", sourceDir.absolutePath)
-            run("git", "-C", sourceDir.absolutePath, "checkout", "57d35db0c1436ad6d47fa761cfff27d27be3f131")
-            run("git", "-C", sourceDir.absolutePath, "submodule", "update", "--init", "--recursive")
+            run("git", "clone", "--filter=blob:none", "--no-checkout", "https://github.com/CrispStrobe/CrispASR.git", sourceDir.absolutePath)
+            run("git", "-C", sourceDir.absolutePath, "fetch", "--depth", "1", "origin", "57d35db0c1436ad6d47fa761cfff27d27be3f131")
+            run("git", "-C", sourceDir.absolutePath, "checkout", "FETCH_HEAD")
+            run("git", "-C", sourceDir.absolutePath, "submodule", "update", "--init", "--recursive", "--depth", "1")
         }
 
         check(ndkDir.isDirectory) { "Android NDK not found at $ndkDir" }
