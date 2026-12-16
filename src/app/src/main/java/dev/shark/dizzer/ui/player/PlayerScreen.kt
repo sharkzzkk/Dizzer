@@ -1,4 +1,13 @@
 package dev.shark.dizzer.ui.player
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
+import android.provider.OpenableColumns
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.io.File
+import androidx.compose.runtime.rememberCoroutineScope
 
 import dev.shark.dizzer.ui.components.GlassChoiceMenu
 import dev.shark.dizzer.ui.components.copyFrame
@@ -3001,6 +3010,42 @@ private fun LyricsStage(
     }
     val style by preferences.lyricsStyle.collectAsStateWithLifecycle()
     var optionsOpen by remember(query?.uri) { androidx.compose.runtime.mutableStateOf(false) }
+    val vocalScope = rememberCoroutineScope()
+    var separatingVocals by remember { mutableStateOf(false) }
+    var vocalError by remember { mutableStateOf<String?>(null) }
+    val vocalPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vocalScope.launch {
+            separatingVocals = true
+            vocalError = null
+            try {
+                val output = withContext(Dispatchers.IO) {
+                    val displayName = context.contentResolver.query(
+                        uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null,
+                    )?.use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0) else null
+                    }?.takeIf { it.isNotBlank() } ?: "track.audio"
+                    val safeName = displayName.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._-]"), "_")
+                    val input = File(context.cacheDir, "vocal-input-$safeName")
+                    context.contentResolver.openInputStream(uri)?.use { source ->
+                        input.outputStream().buffered().use { target -> source.copyTo(target) }
+                    } ?: error("Could not open the selected audio.")
+                    dev.shark.dizzer.backend.audio.VocalSeparator.separate(context, input)
+                }
+                val shared = FileProvider.getUriForFile(context, "${context.packageName}.reports", output)
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "audio/wav"
+                    putExtra(Intent.EXTRA_STREAM, shared)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(send, "Share isolated vocals"))
+            } catch (failure: Exception) {
+                vocalError = failure.message ?: "Vocal separation failed."
+            } finally {
+                separatingVocals = false
+            }
+        }
+    }
+
 
     // The words shown as late as the listener set for these headphones (#143):
     // the position they follow is the player's, less the delay, and a line
@@ -3225,6 +3270,53 @@ private fun LyricsStage(
         }
 
     }
+
+        // Vocal separation is local and works on an audio file selected by the
+        // listener. The current Spotify stream is not exposed as raw PCM.
+        if (!optionsOpen) {
+            GlassSurface(
+                backdrop = backdrop,
+                shape = CircleShape,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 6.dp, bottom = 56.dp)
+                    .size(44.dp)
+                    .pressable(
+                        onClick = { if (!separatingVocals) vocalPicker.launch(arrayOf("audio/*")) },
+                        shape = CircleShape,
+                    ),
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (separatingVocals) {
+                        CircularProgressIndicator(
+                            color = GlassInk,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    } else {
+                        Icon(
+                            PhosphorIcons.Fill.MicrophoneStage,
+                            contentDescription = "Separate vocals from an audio file",
+                            tint = GlassInk,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+        if (separatingVocals || vocalError != null) {
+            Text(
+                text = if (separatingVocals) "Downloading model / separating vocals…" else vocalError.orEmpty(),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (vocalError != null) Color(0xFFFF8A80) else GlassInk,
+                maxLines = 2,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 56.dp, vertical = 8.dp),
+            )
+        }
+
 }
 
 /**
