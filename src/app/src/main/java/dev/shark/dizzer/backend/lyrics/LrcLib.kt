@@ -52,15 +52,22 @@ object LrcLib {
             }
 
             if (body != null) {
-                parseJson(body)?.let { return@withContext it }
+                parseJson(body, cleaned, primary, durationMs)?.let { return@withContext it }
             }
 
             // 4. Fallback search via /api/search when exact lookup misses
             search(cleaned, primary, durationMs)
         }
 
-    private fun parseJson(body: String): Lyrics? {
+    private fun parseJson(body: String, title: String, artist: String, durationMs: Long): Lyrics? {
         val json = runCatching { JSONObject(body) }.getOrNull() ?: return null
+        // /api/get can return a valid record for a similarly named edition.
+        // Validate the identity again instead of trusting the provider's fuzzy lookup.
+        val candidateTitle = json.optString("trackName")
+        val candidateArtist = json.optString("artistName")
+        if (!TrackMatch.title(title, candidateTitle) || !TrackMatch.artist(artist, candidateArtist)) return null
+        val candidateDuration = (json.optDouble("duration", 0.0) * 1000).toLong()
+        if (!TrackMatch.duration(durationMs, candidateDuration, 5_000L)) return null
 
         json.optString("syncedLyrics").takeIf { it.isNotBlank() }?.let { synced ->
             return parseLrc(synced)
