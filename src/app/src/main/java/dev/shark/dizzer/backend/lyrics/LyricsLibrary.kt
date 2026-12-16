@@ -159,12 +159,15 @@ object LyricsLibrary {
      */
     private val surveys = android.util.LruCache<String, Map<LyricsSource, kotlinx.coroutines.Deferred<Lyrics?>>>(16)
 
+    private fun surveyKey(query: LyricsQuery): String =
+        "${query.uri}\n${same(query.title)}\n${same(query.artist)}"
+
     fun survey(query: LyricsQuery): Map<LyricsSource, kotlinx.coroutines.Deferred<Lyrics?>> = synchronized(surveys) {
         // By the song and the names it was asked by: most sources search by
         // title, and a song asked about under the one before it's title (the
         // two do not always change in the same instant) has a survey of its
         // own rather than the answers for the other song.
-        val key = "${query.uri}\n${same(query.title)}\n${same(query.artist)}"
+        val key = surveyKey(query)
         surveys.get(key) ?: sourcesFor(query.uri).associateWith { source ->
             scope.async { withTimeoutOrNull(ASK_TIMEOUT_MS) { fetch(source, query) } }
         }.also { surveys.put(key, it) }
@@ -364,6 +367,21 @@ object LyricsLibrary {
      * The listener's choice for this song, kept for good: here, and beside a
      * download, whose own copy is what is read first for a downloaded song.
      */
+    /**
+     * Discard a possibly incorrect cached answer and ask every provider again.
+     * Only lyric metadata is removed; the downloaded audio and other extras stay.
+     */
+    fun refresh(query: LyricsQuery) {
+        val key = surveyKey(query)
+        synchronized(surveys) {
+            surveys.remove(key)?.values?.forEach { it.cancel() }
+        }
+        rechecked.remove("${query.uri}|${preferredFor(query.uri)?.name}")
+        memory.remove(query.uri)
+        file(query.uri)?.let { runCatching { it.delete() } }
+        dev.shark.dizzer.download.DownloadExtras.forgetLyrics(query.uri)
+    }
+
     suspend fun choose(uri: String, lyrics: Lyrics) {
         keep(uri, lyrics, chosen = true)
         // Not beside a download, which keeps its words for good; see cached.
