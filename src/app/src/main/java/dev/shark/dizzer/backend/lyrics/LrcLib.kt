@@ -92,11 +92,14 @@ object LrcLib {
 
         for (i in 0 until array.length().coerceAtMost(10)) {
             val item = array.optJSONObject(i) ?: continue
+            val candidateTitle = item.optString("trackName")
+            val candidateArtist = item.optString("artistName")
+            if (!TrackMatch.title(title, candidateTitle) || !TrackMatch.artist(artist, candidateArtist)) continue
             val synced = item.optString("syncedLyrics").takeIf { it.isNotBlank() }
             val plain = item.optString("plainLyrics").takeIf { it.isNotBlank() }
             if (synced == null && plain == null) continue
-
             val itemDuration = item.optDouble("duration", 0.0)
+            if (targetSec > 0 && itemDuration > 0 && !TrackMatch.duration(durationMs, (itemDuration * 1000).toLong())) continue
             val diff = if (targetSec > 0 && itemDuration > 0) kotlin.math.abs(itemDuration - targetSec) else 0.0
 
             if (synced != null) {
