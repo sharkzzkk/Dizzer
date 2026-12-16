@@ -406,3 +406,60 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders"
 // happened before any of the native build tasks run.
 tasks.matching { it.name.startsWith("configureCMake") || it.name.startsWith("buildCMake") }
     .configureEach { dependsOn(fetchBungee) }
+
+
+/**
+ * CrispASR is the native CPU runtime for the offline vocal separator.
+ * It is pinned to a source revision and built for the same arm64 ABI as Dizzer.
+ * The GGUF itself is downloaded on demand by VocalSeparator, never bundled in the APK.
+ */
+val buildCrispAsrAndroid by tasks.registering {
+    group = "build"
+    description = "Builds CrispASR's native source-separation runtime for Android"
+
+    val sourceDir = rootProject.file("native-dsp/crispasr")
+    val buildDir = rootProject.file("native-dsp/crispasr-android")
+    val ndkDir = File(android.sdkDirectory, "ndk/$ndkVersionForCargo")
+    val output = layout.projectDirectory.file("src/main/jniLibs/arm64-v8a/libcrispasr.so").asFile
+    outputs.file(output)
+
+    doLast {
+        fun run(vararg command: String) {
+            val process = ProcessBuilder(*command)
+                .directory(rootProject.projectDir)
+                .redirectErrorStream(true)
+                .start()
+            val log = process.inputStream.bufferedReader().readText()
+            check(process.waitFor() == 0) {
+                "Command failed: ${command.joinToString(" ")}\n$log"
+            }
+        }
+
+        if (!sourceDir.resolve("CMakeLists.txt").isFile) {
+            sourceDir.parentFile.mkdirs()
+            run("git", "clone", "--recursive", "https://github.com/CrispStrobe/CrispASR.git", sourceDir.absolutePath)
+            run("git", "-C", sourceDir.absolutePath, "checkout", "57d35db0c1436ad6d47fa761cfff27d27be3f131")
+            run("git", "-C", sourceDir.absolutePath, "submodule", "update", "--init", "--recursive")
+        }
+
+        check(ndkDir.isDirectory) { "Android NDK not found at $ndkDir" }
+        run(
+            "cmake", "-S", sourceDir.absolutePath, "-B", buildDir.absolutePath,
+            "-DCMAKE_TOOLCHAIN_FILE=${ndkDir.resolve("build/cmake/android.toolchain.cmake")}",
+            "-DANDROID_ABI=arm64-v8a", "-DANDROID_PLATFORM=android-26",
+            "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_SHARED_LIBS=ON",
+            "-DCRISPASR_BUILD_TESTS=OFF", "-DCRISPASR_BUILD_EXAMPLES=OFF",
+            "-DCRISPASR_OPUS_FETCH=ON", "-DGGML_VULKAN=OFF",
+        )
+        run("cmake", "--build", buildDir.absolutePath, "--target", "crispasr-lib", "--parallel", "4")
+        val built = buildDir.resolve("src/libcrispasr.so")
+        check(built.isFile) { "CrispASR build succeeded but libcrispasr.so was not produced at $built" }
+        output.parentFile.mkdirs()
+        built.copyTo(output, overwrite = true)
+    }
+}
+
+tasks.matching { it.name.startsWith("configureCMake") || it.name.startsWith("buildCMake") }
+    .configureEach { dependsOn(buildCrispAsrAndroid) }
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }
+    .configureEach { dependsOn(buildCrispAsrAndroid) }
