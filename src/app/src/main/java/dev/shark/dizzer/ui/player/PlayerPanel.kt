@@ -386,6 +386,28 @@ internal fun EffectsPanel(
             onReset = { store.setLyricsOffset(output.key, 0) },
         )
 
+        // The AI effect, right under the words' delay. Offered only when it
+        // can do something: a Groq key is set and the separation model it
+        // runs is on the phone. See GroqSettings and VocalIsolationModel.
+        val aiKey by dev.shark.dizzer.playback.GroqSettings.apiKey.collectAsStateWithLifecycle()
+        val separation by
+            dev.shark.dizzer.playback.VocalIsolationModel.state.collectAsStateWithLifecycle()
+        if (aiKey.isNotBlank() &&
+            separation == dev.shark.dizzer.playback.VocalIsolationModel.State.Ready
+        ) {
+            val instrumental by
+                dev.shark.dizzer.playback.VocalIsolation.strength.collectAsStateWithLifecycle()
+            EffectSlider(
+                label = stringResource(R.string.remove_instrumental),
+                value = instrumental,
+                scale = LinearScale,
+                reading = { if (it <= 0f) offLabel else "${(it * 100).roundToInt()}%" },
+                backdrop = backdrop,
+                onChange = dev.shark.dizzer.playback.VocalIsolation::setStrength,
+                onReset = { dev.shark.dizzer.playback.VocalIsolation.setStrength(0f) },
+            )
+        }
+
         SleepTimerRow()
     }
 }

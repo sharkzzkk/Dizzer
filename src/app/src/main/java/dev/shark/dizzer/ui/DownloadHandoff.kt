@@ -32,7 +32,8 @@ import dev.shark.dizzer.data.CatalogPlaylist
 fun CatalogPlaylist.openLink(): String {
     val id = uri.substringAfterLast(':')
     return when {
-        uri.startsWith(YouTubeBackend.PLAYLIST_PREFIX) ->
+        uri.startsWith(YouTubeBackend.PLAYLIST_PREFIX) ||
+            uri.startsWith(YouTubeBackend.VIDEOS_PREFIX) ->
             "https://music.youtube.com/playlist?list=$id"
         uri.startsWith(YouTubeBackend.ARTIST_PREFIX) ->
             "https://music.youtube.com/channel/$id"

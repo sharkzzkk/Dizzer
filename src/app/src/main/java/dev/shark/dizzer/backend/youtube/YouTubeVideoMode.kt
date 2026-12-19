@@ -107,7 +107,14 @@ object YouTubeVideoMode {
         }
     }
 
-    /** Whether [uri] should open as video: a video always, a song when the button says so. */
+    /**
+     * Whether [uri] should open as video: a video always, a song when the button says so.
+     *
+     * Offline there is only the kept sound file to open. Asking for the picture
+     * then built two network sources for a file the phone already has, so the
+     * download sat unplayed; sound alone is the only answer on the phone.
+     */
     fun wantsVideo(uri: String): Boolean =
-        if (uri.startsWith(YouTubeBackend.VIDEO_PREFIX)) !audioOnly else _enabled.value && !byItem
+        !dev.shark.dizzer.playback.OfflineMode.active.value &&
+            if (uri.startsWith(YouTubeBackend.VIDEO_PREFIX)) !audioOnly else _enabled.value && !byItem
 }

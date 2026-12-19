@@ -113,44 +113,51 @@ class TokenStore(
 
             val refreshToken = prefs.getString(KEY_REFRESH, null)
                 ?: error("not logged in")
-
-            val tokens = try {
-                SpotifyOAuth.refresh(refreshToken, clientId())
-            } catch (e: SpotifyOAuth.SessionExpired) {
-                // One more look before giving up. Spotify retires a refresh
-                // token as it issues the next one, so "revoked" is also what a
-                // token that has just been replaced looks like: if what is on
-                // disk is no longer what was tried, somebody else refreshed
-                // while this call was in flight and that answer is good.
-                val current = prefs.getString(KEY_REFRESH, null)
-                if (current != null && current != refreshToken) {
-                    return@withLock currentIfFresh()
-                        ?: SpotifyOAuth.refresh(current, clientId())
-                            .also(::save)
-                            .accessToken
-                }
-                // Drop the dead session here rather than leaving callers to
-                // recognise it: otherwise every later attempt retries the same
-                // revoked token forever and the app never offers a way back in.
-                clear()
-                _sessionLost.tryEmit(Unit)
-                throw e
-            }
-            save(tokens)
-            tokens.accessToken
+            refreshLocked(refreshToken)
         }
     }
 
     /**
      * Forces an immediate token refresh against Spotify's accounts service,
      * bypassing any unexpired cached token. Used on HTTP 401 Unauthorized.
+     *
+     * A revoked session is the same answer here as it is in [validAccessToken]:
+     * clear it and say so, instead of leaving a "logged in" app that can never
+     * make a request. Both callers hold [refreshLock], so the rotation check in
+     * [refreshLocked] still applies to either path.
      */
     suspend fun forceRefresh(): String = refreshLock.withLock {
         val refreshToken = prefs.getString(KEY_REFRESH, null)
             ?: error("not logged in")
-        val tokens = SpotifyOAuth.refresh(refreshToken, clientId())
+        refreshLocked(refreshToken)
+    }
+
+    /** Refresh under [refreshLock]; shared by the cached and 401 paths. */
+    private suspend fun refreshLocked(refreshToken: String): String {
+        val tokens = try {
+            SpotifyOAuth.refresh(refreshToken, clientId())
+        } catch (e: SpotifyOAuth.SessionExpired) {
+            // One more look before giving up. Spotify retires a refresh token
+            // as it issues the next one, so "revoked" is also what a token that
+            // has just been replaced looks like: if what is on disk is no longer
+            // what was tried, somebody else refreshed while this call was in
+            // flight and that answer is good.
+            val current = prefs.getString(KEY_REFRESH, null)
+            if (current != null && current != refreshToken) {
+                return currentIfFresh()
+                    ?: SpotifyOAuth.refresh(current, clientId())
+                        .also(::save)
+                        .accessToken
+            }
+            // Drop the dead session here rather than leaving callers to
+            // recognise it: otherwise every later attempt retries the same
+            // revoked token forever and the app never offers a way back in.
+            clear()
+            _sessionLost.tryEmit(Unit)
+            throw e
+        }
         save(tokens)
-        tokens.accessToken
+        return tokens.accessToken
     }
 
     private fun currentIfFresh(): String? {

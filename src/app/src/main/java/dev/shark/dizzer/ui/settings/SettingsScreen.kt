@@ -241,6 +241,32 @@ fun SettingsScreen(
         installPermission.launch(updater.permissionIntent())
     }
 
+    // Notifications carry download progress, update progress and the media
+    // controls. On Android 13+ they are a permission, and declaring it in the
+    // manifest is not enough: ask once while the listener is in settings, and
+    // leave a row here to grant it later if they declined.
+    val notificationPermission = android.Manifest.permission.POST_NOTIFICATIONS
+    var notificationsGranted by remember {
+        mutableStateOf(
+            android.os.Build.VERSION.SDK_INT < 33 ||
+                androidx.core.content.ContextCompat.checkSelfPermission(
+                    context,
+                    notificationPermission,
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> notificationsGranted = granted }
+    var askedForNotifications by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (askedForNotifications || notificationsGranted ||
+            android.os.Build.VERSION.SDK_INT < 33
+        ) return@LaunchedEffect
+        askedForNotifications = true
+        notificationLauncher.launch(notificationPermission)
+    }
+
     // Set rather than assigned from inside, because the page being drawn is a
     // value handed to the animation below and cannot be written to.
     val goTo: (SettingsPage?) -> Unit = { open = it }
@@ -605,6 +631,12 @@ fun SettingsScreen(
             SpicyLyricsSection()
         }
 
+        // Not Spotify's: the AI effect sits under the lyrics delay for every
+        // source, so its key and model are offered on every source too.
+        if (shown == SettingsPage.Playback && "lyrics" in openGroups) groupItem("ai", Group.LYRICS) {
+            AiSection()
+        }
+
         if (shown == SettingsPage.Playback && "lyrics" in openGroups) groupEnd(Group.LYRICS)
 
         if (shown == SettingsPage.Playback) groupHeading(Group.COVERS, open = "covers" in openGroups) { toggleGroup("covers") }
@@ -818,6 +850,30 @@ fun SettingsScreen(
                         context.startActivity(
                             android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
                         )
+                    }
+                }
+                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    RowDivider()
+                    ActionRow(
+                        stringResource(R.string.notifications),
+                        destructive = false,
+                        icon = PhosphorIcons.Regular.Info,
+                    ) {
+                        if (notificationsGranted) {
+                            runCatching {
+                                context.startActivity(
+                                    android.content.Intent(
+                                        android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS,
+                                    ).putExtra(
+                                        android.provider.Settings.EXTRA_APP_PACKAGE,
+                                        context.packageName,
+                                    ),
+                                )
+                            }
+                        } else {
+                            askedForNotifications = true
+                            notificationLauncher.launch(notificationPermission)
+                        }
                     }
                 }
             }
@@ -1801,6 +1857,91 @@ private fun SpicyLyricsSection() {
         }
         ActionRow(stringResource(R.string.spicy_lyrics_get_key), destructive = false, icon = PhosphorIcons.Regular.ArrowUpRight) {
             runCatching { uriHandler.openUri(dev.shark.dizzer.backend.lyrics.SpicyLyrics.KEY_PAGE) }
+        }
+    }
+}
+
+/**
+ * The AI effect's setup: a Groq key, and the separation model it needs.
+ *
+ * Both optional, and neither tied to a source: the effect sits in the player's
+ * effects panel under the lyrics delay, so it is offered on Spotify and
+ * YouTube Music alike. The model is a download rather than part of the APK:
+ * it is large, and only the people who turn the effect on need it. It is kept
+ * on the phone and used offline; the key never leaves the device except in the
+ * requests made to Groq.
+ */
+@Composable
+private fun AiSection() {
+    val key by dev.shark.dizzer.playback.GroqSettings.apiKey.collectAsStateWithLifecycle()
+    var draft by remember(key) { mutableStateOf(key) }
+    val model by dev.shark.dizzer.playback.VocalIsolationModel.state.collectAsStateWithLifecycle()
+    Section(stringResource(R.string.ai_title)) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
+            Text(
+                stringResource(R.string.groq_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = InkDim,
+            )
+            androidx.compose.material3.OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                label = { Text(stringResource(R.string.groq_key)) },
+                singleLine = true,
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+            )
+        }
+        RowDivider()
+        if (draft.trim() != key) {
+            ActionRow(stringResource(R.string.save), destructive = false, icon = PhosphorIcons.Regular.Check) {
+                dev.shark.dizzer.playback.GroqSettings.setApiKey(draft)
+            }
+            RowDivider()
+        }
+        if (key.isNotEmpty()) {
+            ActionRow(stringResource(R.string.groq_remove), destructive = true) {
+                dev.shark.dizzer.playback.GroqSettings.setApiKey("")
+            }
+            RowDivider()
+        }
+
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
+            Text(
+                stringResource(R.string.vocal_model_title),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                when (val current = model) {
+                    is dev.shark.dizzer.playback.VocalIsolationModel.State.Downloading ->
+                        stringResource(R.string.vocal_model_downloading, current.progress)
+                    is dev.shark.dizzer.playback.VocalIsolationModel.State.Failed -> current.message
+                    dev.shark.dizzer.playback.VocalIsolationModel.State.Ready ->
+                        stringResource(R.string.vocal_model_ready)
+                    dev.shark.dizzer.playback.VocalIsolationModel.State.Missing ->
+                        stringResource(R.string.vocal_model_note)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = InkDim,
+            )
+        }
+        when (model) {
+            is dev.shark.dizzer.playback.VocalIsolationModel.State.Missing ->
+                ActionRow(stringResource(R.string.vocal_model_download), destructive = false, icon = PhosphorIcons.Regular.DownloadSimple) {
+                    dev.shark.dizzer.playback.VocalIsolationModel.download()
+                }
+            is dev.shark.dizzer.playback.VocalIsolationModel.State.Failed ->
+                ActionRow(stringResource(R.string.vocal_model_retry), destructive = false, icon = PhosphorIcons.Regular.DownloadSimple) {
+                    dev.shark.dizzer.playback.VocalIsolationModel.download()
+                }
+            dev.shark.dizzer.playback.VocalIsolationModel.State.Ready ->
+                ActionRow(stringResource(R.string.vocal_model_remove), destructive = true) {
+                    dev.shark.dizzer.playback.VocalIsolationModel.delete()
+                }
+            is dev.shark.dizzer.playback.VocalIsolationModel.State.Downloading -> Unit
         }
     }
 }

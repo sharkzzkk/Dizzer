@@ -1576,7 +1576,10 @@ fun DizzerApp(
                         if (navController.currentDestination?.route != Routes.PLAYLIST) {
                             navController.navigate(Routes.PLAYLIST) { launchSingleTop = true }
                         }
-                    } else if (uri.startsWith("spotify:track:")) {
+                    } else if (uri.startsWith("spotify:track:") || uri.startsWith("spotify:episode:")) {
+                        // Both are playable items rather than pages. The engine
+                        // resolves an episode metadata request exactly as it
+                        // resolves a track's.
                         sharedTrack = viewModel.resolveTrack(uri)
                     } else {
                         viewModel.openLink(uri)
@@ -3578,7 +3581,10 @@ fun DizzerApp(
                                 playlistEditAvailable =
                                     backend == dev.shark.dizzer.backend.BackendId.SPOTIFY ||
                                         (viewModel.canEditPlaylists && !offlineNow &&
-                                            playback.mediaId?.startsWith("ytmusic:track:") == true),
+                                            playback.mediaId?.let {
+                                                it.startsWith("ytmusic:track:") ||
+                                                    it.startsWith(dev.shark.dizzer.backend.youtube.YouTubeBackend.VIDEO_PREFIX)
+                                            } == true),
                                 onWatchVideo = player
                                     ?.takeIf {
                                         // A video is streamed, so there is
@@ -3641,6 +3647,7 @@ fun DizzerApp(
                     onDismiss = { playlistMenu = null },
                 ) {
                     if (shownPlaylist != null) {
+                        val pageClipboard = androidx.compose.ui.platform.LocalClipboardManager.current
                         // First action: this is the one that costs nothing and
                         // can be undone by pressing it again.
                         val isPinned = shownPlaylist.uri in pinnedPlaylists
@@ -3747,20 +3754,17 @@ fun DizzerApp(
                         // the page is open.
                         TrackSheetAction(
                             stringResource(R.string.copy_link),
-                            PhosphorIcons.Regular.Export,
+                            PhosphorIcons.Regular.LinkSimple,
                         ) {
                             playlistMenu = null
-                            context.startActivity(
-                                android.content.Intent.createChooser(
-                                    android.content.Intent(android.content.Intent.ACTION_SEND)
-                                        .setType("text/plain")
-                                        .putExtra(
-                                            android.content.Intent.EXTRA_TEXT,
-                                            dev.shark.dizzer.ui.library.openLinkOf(
-                                                shownPlaylist.uri,
-                                            ),
-                                        ),
-                                    null,
+                            // The label promises a copy. The share action lived
+                            // here until the page's title took its place; now
+                            // that this button is only about the link, do what
+                            // it says — the same clipboard write the track menu
+                            // has always made.
+                            pageClipboard.setText(
+                                AnnotatedString(
+                                    dev.shark.dizzer.ui.library.openLinkOf(shownPlaylist.uri),
                                 ),
                             )
                         }

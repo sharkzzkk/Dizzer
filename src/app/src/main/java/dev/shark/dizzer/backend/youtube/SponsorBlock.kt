@@ -135,9 +135,9 @@ class SponsorBlock(
     }
 
     private fun videoIdOf(mediaId: String): String? =
-        mediaId.takeIf { it.startsWith(YouTubeBackend.TRACK_PREFIX) }
-            ?.removePrefix(YouTubeBackend.TRACK_PREFIX)
-            ?.takeIf { it.isNotBlank() }
+        listOf(YouTubeBackend.TRACK_PREFIX, YouTubeBackend.VIDEO_PREFIX)
+            .firstOrNull(mediaId::startsWith)
+            ?.let { mediaId.removePrefix(it).takeIf { id -> id.isNotBlank() } }
 
     private companion object {
         const val TAG = "DizzerSponsorBlock"

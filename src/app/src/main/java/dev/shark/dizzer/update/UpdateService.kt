@@ -6,8 +6,10 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import androidx.core.app.ServiceCompat
 import dev.shark.dizzer.R
 import dev.shark.dizzer.DizzerApplication
 import kotlinx.coroutines.CoroutineScope
@@ -46,7 +48,19 @@ class UpdateService : Service() {
         running = true
 
         channel()
-        startForeground(NOTIFICATION_ID, notification(version, null))
+        // Android 14+ requires the type to be declared when the service goes
+        // foreground. DownloadService already does this; an update is the same
+        // kind of data-sync work and the manifest declares that very type.
+        ServiceCompat.startForeground(
+            this,
+            NOTIFICATION_ID,
+            notification(version, null),
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            } else {
+                0
+            },
+        )
 
         val updater = (applicationContext as DizzerApplication).updater
         scope.launch {

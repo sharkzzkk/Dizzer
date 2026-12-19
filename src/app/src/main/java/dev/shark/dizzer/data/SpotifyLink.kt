@@ -48,5 +48,8 @@ object SpotifyLink {
     private fun String.isKind(): Boolean =
         KINDS.any { startsWith("spotify:$it:") }
 
-    private val KINDS = listOf("track", "album", "playlist", "artist", "show", "socialsession")
+    // An episode is a playable item here, not just a page: the engine takes
+    // `spotify:episode:` addresses, and a shared episode link used to be thrown
+    // away for no other reason than its absence from this list.
+    private val KINDS = listOf("track", "episode", "album", "playlist", "artist", "show", "socialsession")
 }

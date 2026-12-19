@@ -362,18 +362,39 @@ private class LoopbackReceiver(port: Int, private val doneMessage: String) : Aut
     /** The redirect if [socket] carried it; null for anything else, answered and closed. */
     private fun serve(socket: java.net.Socket): Callback? = socket.use {
         it.soTimeout = REQUEST_TIMEOUT_MS
+        val reader = it.getInputStream().bufferedReader()
         val requestLine = try {
-            it.getInputStream().bufferedReader().readLine()
+            reader.readLine()
         } catch (_: java.net.SocketTimeoutException) {
             null
         } ?: return null
         // "GET /login?code=...&state=... HTTP/1.1"
-        val target = requestLine.split(' ').getOrNull(1) ?: return null
+        val parts = requestLine.split(' ')
+        val method = parts.getOrNull(0)
+        val target = parts.getOrNull(1)
         val writer = it.getOutputStream().writer()
-        if (!target.startsWith("/login")) {
-            writer.write(NOT_FOUND)
+        val reject: () -> Callback? = {
+            writer.write(BAD_REQUEST)
             writer.flush()
-            return null
+            null
+        }
+        if (method != "GET" || target == null ||
+            !(target == "/login" || target.startsWith("/login?"))
+        ) return reject()
+        // The browser is redirected to the literal 127.0.0.1:<port> registered
+        // with Spotify. Checking the Host stops a local process from handing us
+        // a callback on a different name; `state` and PKCE still do the real
+        // work of tying the code to this login.
+        val host = reader.lineSequence()
+            .takeWhile { line -> line.isNotEmpty() }
+            .firstNotNullOfOrNull { line ->
+                line.takeIf { it.startsWith("Host:", ignoreCase = true) }
+                    ?.substringAfter(':')
+                    ?.trim()
+            }
+        val expected = "127.0.0.1:$port"
+        if (host != expected && host != "127.0.0.1" && host != "localhost:$port") {
+            return reject()
         }
         val uri = Uri.parse("http://127.0.0.1$target")
         writer.write(response)
@@ -395,6 +416,7 @@ private class LoopbackReceiver(port: Int, private val doneMessage: String) : Aut
         /** How long a connection may stay silent before it is let go. */
         const val REQUEST_TIMEOUT_MS = 5_000
 
-        const val NOT_FOUND = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        /** A callback with the wrong method, path or Host is not a login. */
+        const val BAD_REQUEST = "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
     }
 }

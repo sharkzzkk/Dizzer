@@ -19,6 +19,7 @@ import kotlinx.serialization.json.Json
 enum class LyricsSource(val label: String) {
     /** A `.lrc` beside one of the phone's own songs, or the words in its tags; see LocalLyrics. */
     LOCAL_FILE("LRC"),
+    YOUTUBE_MUSIC("YouTube Music"),
     AMLL("AMLL"),
     SPICY_LYRICS("Spicy Lyrics"),
     APPLE_MUSIC("Apple Music"),
@@ -106,6 +107,9 @@ object LyricsLibrary {
             // it, or tagged it, meant those (#158).
             listOfNotNull(
                 LyricsSource.LOCAL_FILE.takeIf { LocalLyrics.handles(uri) },
+                LyricsSource.YOUTUBE_MUSIC.takeIf {
+                    uri.startsWith("ytmusic:track:") || uri.startsWith("ytmusic:video:")
+                },
                 LyricsSource.APPLE_MUSIC, LyricsSource.BETTER_LYRICS, LyricsSource.LRCLIB,
                 LyricsSource.NETEASE, LyricsSource.KUGOU, LyricsSource.LYRICS_OVH,
             )
@@ -116,6 +120,7 @@ object LyricsLibrary {
         val (_, title, artist, duration) = query
         when (source) {
             LyricsSource.LOCAL_FILE -> LocalLyrics.lyrics(query.uri)
+            LyricsSource.YOUTUBE_MUSIC -> YouTubeMusicLyrics.lyrics(query.uri)
             LyricsSource.AMLL -> Amll.lyrics(query.uri)
             LyricsSource.SPICY_LYRICS -> SpicyLyrics.lyrics(query.uri)
             LyricsSource.APPLE_MUSIC -> Lossless.lyrics(title, artist, duration)
@@ -126,7 +131,39 @@ object LyricsLibrary {
             LyricsSource.KUGOU -> KuGou.lyrics(title, artist, duration)
             LyricsSource.LYRICS_OVH -> LyricsOvh.lyrics(title, artist, duration)
         }
-    }.getOrNull()?.takeIf { it.lines.isNotEmpty() }?.copy(source = source.name)
+    }.getOrNull()?.let(::clean)?.takeIf { it.lines.isNotEmpty() }?.copy(source = source.name)
+
+    /**
+     * Makes providers obey the same model before the answer enters the cache.
+     *
+     * Providers occasionally return blank rows, repeated timestamps or a
+     * trailing duplicate line. Keeping those differences source-by-source made
+     * the player highlight empty lines and made a bad answer win over a useful
+     * fallback.
+     */
+    private fun clean(lyrics: Lyrics): Lyrics {
+        val lines = lyrics.lines
+            .map { line ->
+                line.copy(
+                    text = line.text.replace(WHITESPACE, " ").trim(),
+                    translation = line.translation?.replace(WHITESPACE, " ")?.trim()
+                        ?.takeIf(String::isNotBlank),
+                    words = line.words.filter {
+                        it.text.isNotBlank() && it.endMs > it.startMs
+                    },
+                )
+            }
+            .filter { it.text.isNotBlank() }
+            .fold(mutableListOf<dev.shark.dizzer.data.LyricLine>()) { result, line ->
+                if (result.lastOrNull() != line) result += line
+                result
+            }
+            .sortedWith(compareBy<dev.shark.dizzer.data.LyricLine> { it.startTimeMs == null }
+                .thenBy { it.startTimeMs ?: Long.MAX_VALUE })
+
+        val timed = lines.any { it.startTimeMs != null || it.words.isNotEmpty() }
+        return lyrics.copy(lines = lines, synced = lyrics.synced && timed)
+    }
 
     /**
      * Words timed to the word, from any source, are better than words timed
@@ -135,7 +172,7 @@ object LyricsLibrary {
      */
     private fun rank(lyrics: Lyrics): Int = when {
         lyrics.lines.any { it.words.isNotEmpty() } -> 2
-        lyrics.synced -> 1
+        isSynced(lyrics) -> 1
         else -> 0
     }
 
@@ -352,6 +389,14 @@ object LyricsLibrary {
     /** Whether the words are timed to the word, which nothing else here beats. */
     fun isWordTimed(lyrics: Lyrics): Boolean = rank(lyrics) == 2
 
+    /** Whether an answer has usable timestamps, including word-level timing. */
+    fun isSynced(lyrics: Lyrics): Boolean =
+        lyrics.lines.any { it.startTimeMs != null || it.words.isNotEmpty() }
+
+    /** Human-readable source name for old cached entries and provider names. */
+    fun sourceLabel(source: String?): String =
+        LyricsSource.entries.firstOrNull { it.name == source }?.label ?: source.orEmpty()
+
     /** Whether these words may be kept beside a download, with no end date. */
     fun keptForGood(lyrics: Lyrics): Boolean = lyrics.source != LyricsSource.SPICY_LYRICS.name
 
@@ -452,4 +497,5 @@ object LyricsLibrary {
     private const val ASK_TIMEOUT_MS = 12_000L
 
     private const val MAX_AGE_MS = 30L * 24 * 60 * 60 * 1000
+    private val WHITESPACE = Regex("\\s+")
 }

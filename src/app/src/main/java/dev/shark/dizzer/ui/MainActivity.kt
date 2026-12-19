@@ -13,6 +13,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.stringResource
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
@@ -68,6 +72,18 @@ class MainActivity : ComponentActivity() {
      */
     private var link by mutableStateOf<LinkRequest?>(null)
 
+    /**
+     * A Jam a link asked for, held until the listener says yes.
+     *
+     * An `ACTION_SEND` or `ACTION_VIEW` arrives without a gesture inside this
+     * app, and joining changes the signed-in account's social session. A new
+     * request object, rather than a boolean, makes a second link with the same
+     * token a second request the composition can see.
+     */
+    private data class JamRequest(val token: String)
+
+    private var pendingJam by mutableStateOf<JamRequest?>(null)
+
     /** The screen's fastest mode while the app is on screen; see the class. */
     private val touchRefreshRate = TouchRefreshRate(this)
 
@@ -118,6 +134,29 @@ class MainActivity : ComponentActivity() {
                     openPlayer = openPlayer,
                     link = link,
                 )
+                // A link from outside never joins on its own. The request waits
+                // here until the listener says yes, so another app cannot change
+                // the signed-in account's Jam session with a share intent.
+                pendingJam?.let { request ->
+                    AlertDialog(
+                        onDismissRequest = { pendingJam = null },
+                        title = { Text(stringResource(dev.shark.dizzer.R.string.jam_join_link)) },
+                        text = { Text(stringResource(dev.shark.dizzer.R.string.jam_join_confirm)) },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                pendingJam = null
+                                joinJam(request.token)
+                            }) {
+                                Text(stringResource(dev.shark.dizzer.R.string.jam_join))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { pendingJam = null }) {
+                                Text(stringResource(dev.shark.dizzer.R.string.cancel))
+                            }
+                        },
+                    )
+                }
             }
         }
     }
@@ -274,16 +313,21 @@ class MainActivity : ComponentActivity() {
         // A Jam link shared to Dizzer ("Share" → Dizzer): the way in that needs
         // no setting changed for Dizzer to open Spotify's links.
         if (intent.action == android.content.Intent.ACTION_SEND) {
-            dev.shark.dizzer.data.Jam.tokenIn(intent.getStringExtra(android.content.Intent.EXTRA_TEXT))?.let(::joinJam)
+            dev.shark.dizzer.data.Jam.tokenIn(intent.getStringExtra(android.content.Intent.EXTRA_TEXT))?.let(::askToJoinJam)
             return
         }
         if (intent.action != android.content.Intent.ACTION_VIEW) return
         val uri = dev.shark.dizzer.data.SpotifyLink.parse(intent.data) ?: return
         dev.shark.dizzer.data.Jam.tokenIn(uri)?.let {
-            joinJam(it)
+            askToJoinJam(it)
             return
         }
         link = LinkRequest(uri, (link?.n ?: 0) + 1)
+    }
+
+    /** A link asked for a Jam; hold it for the dialog rather than acting on it. */
+    private fun askToJoinJam(token: String) {
+        pendingJam = JamRequest(token)
     }
 
     /** Into the Jam a link names, saying how it went. */

@@ -66,8 +66,8 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun LyricsSourceChip(source: String?, backdrop: Backdrop, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val label = LyricsSource.entries.firstOrNull { it.name == source }?.label
-        ?: stringResource(R.string.lyrics_sources)
+    val label = LyricsLibrary.sourceLabel(source)
+        .ifEmpty { stringResource(R.string.lyrics_sources) }
     GlassSurface(
         backdrop = backdrop,
         shape = androidx.compose.foundation.shape.CircleShape,

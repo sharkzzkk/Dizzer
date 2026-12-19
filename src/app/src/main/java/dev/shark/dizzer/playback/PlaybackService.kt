@@ -137,8 +137,7 @@ class PlaybackService : MediaLibraryService() {
         withContext(Dispatchers.IO) { runCatching { NativeBridge.setHoldEnd(hold) } }
     }
 
-    private var autoplayInFlight = false
-    private var lastAutoplayTrackUri: String? = null
+    private val autoplayRetry = AutoplayRetry()
 
     private val buttonsListener = object : androidx.media3.common.Player.Listener {
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = redrawButtons()
@@ -364,9 +363,8 @@ class PlaybackService : MediaLibraryService() {
         val toAdd = (AUTOPLAY_QUEUE_CAP - remaining).coerceAtLeast(0)
         if (toAdd <= 0) return
 
-        if (autoplayInFlight || currentUri == lastAutoplayTrackUri) return
-        autoplayInFlight = true
-        lastAutoplayTrackUri = currentUri
+        if (!autoplayRetry.shouldFetch(currentUri)) return
+        autoplayRetry.markStarted()
 
         scope.launch(Dispatchers.IO) {
             try {
@@ -405,10 +403,13 @@ class PlaybackService : MediaLibraryService() {
                         player.addMediaItems(items)
                     }
                 }
+                autoplayRetry.markSucceeded(currentUri)
             } catch (t: Throwable) {
                 android.util.Log.w(TAG, "Autoplay: failed to fetch tracks for $currentUri", t)
-            } finally {
-                autoplayInFlight = false
+                // A network blink is not an answer. Leave the track eligible
+                // for another fetch once the pause has passed, or the queue
+                // stops at the same song even after the network comes back.
+                autoplayRetry.markFailed()
             }
         }
     }
@@ -548,6 +549,12 @@ class PlaybackService : MediaLibraryService() {
                     android.util.Log.i(TAG, "offline: the queue goes to librespot and the downloads")
                     leftSoloistOffline = true
                     swapPlayer(PlayerKind.SPOTIFY, restore = true)
+                } else if (offline && playerKind == PlayerKind.YOUTUBE) {
+                    // A video source is two network streams. Rebuild the
+                    // current item as audio when offline so a kept YouTube
+                    // track can use its local file instead of failing both
+                    // halves.
+                    reloadYouTubeAudioForOffline()
                 } else if (!offline && leftSoloistOffline) {
                     leftSoloistOffline = false
                     if (soloistWanted() && playerKind == PlayerKind.SPOTIFY &&
@@ -864,6 +871,25 @@ class PlaybackService : MediaLibraryService() {
      * the setting but what is being played; see [ensurePlayerFor].
      */
     private enum class PlayerKind { SPOTIFY, YOUTUBE, LOCAL, VIDEO, SPOTIFY_WEB, SOLOIST }
+
+    private fun reloadYouTubeAudioForOffline() {
+        val item = player.currentMediaItem ?: return
+        val uri = item.mediaId
+        if (!dev.shark.dizzer.backend.youtube.YouTubeBackend.isSong(uri) ||
+            dev.shark.dizzer.download.YouTubeDownloads.fileFor(this, uri) == null ||
+            !dev.shark.dizzer.backend.youtube.YouTubeVideoMode.enabled.value
+        ) return
+
+        val index = player.currentMediaItemIndex
+        val position = player.currentPosition
+        val wasPlaying = player.isPlaying
+        dev.shark.dizzer.backend.youtube.YouTubeVideoMode.reset()
+        player.stop()
+        player.replaceMediaItem(index, item)
+        player.seekTo(index, position)
+        player.prepare()
+        if (wasPlaying) player.play()
+    }
 
     /** Soloist was let go of for the network gone; it is taken back with the network. */
     private var leftSoloistOffline = false

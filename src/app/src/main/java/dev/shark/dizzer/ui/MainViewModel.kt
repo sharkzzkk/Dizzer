@@ -2559,7 +2559,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Asked for the open track; a repeat for the same one is free. */
     fun loadCredits(trackUri: String?) {
-        val youtube = trackUri?.startsWith(dev.shark.dizzer.backend.youtube.YouTubeBackend.TRACK_PREFIX) == true
+        // Credits are keyed by video id, so a video played as a video has them
+        // too; only listening pages and lists have nothing to show.
+        val youtube = trackUri?.startsWith(dev.shark.dizzer.backend.youtube.YouTubeBackend.TRACK_PREFIX) == true ||
+            trackUri?.startsWith(dev.shark.dizzer.backend.youtube.YouTubeBackend.VIDEO_PREFIX) == true
         if (trackUri == null || (!trackUri.startsWith("spotify:track:") && !youtube)) {
             creditsJob?.cancel()
             creditsFor = null

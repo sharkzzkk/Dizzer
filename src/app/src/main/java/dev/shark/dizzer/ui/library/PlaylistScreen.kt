@@ -3422,11 +3422,20 @@ fun CatalogTrack.openLink(): String {
  */
 fun openLinkOf(uri: String): String {
     val id = uri.substringAfterLast(':')
-    if (uri.startsWith("ytmusic:")) {
-        return "https://music.youtube.com/playlist?list=$id"
+    val youtube = "https://music.youtube.com"
+    // An artist is a channel, not a playlist. The old `ytmusic:` catch-all sent
+    // every page to `playlist?list=`, so a shared artist opened nothing useful.
+    // Albums really are playlists on YouTube Music, so they keep that shape.
+    return when {
+        uri.startsWith(dev.shark.dizzer.backend.youtube.YouTubeBackend.ARTIST_PREFIX) ->
+            "$youtube/channel/$id"
+        uri.startsWith(dev.shark.dizzer.backend.youtube.YouTubeBackend.ALBUM_PREFIX) ||
+            uri.startsWith(dev.shark.dizzer.backend.youtube.YouTubeBackend.PLAYLIST_PREFIX) ||
+            uri.startsWith(dev.shark.dizzer.backend.youtube.YouTubeBackend.VIDEOS_PREFIX) ->
+            "$youtube/playlist?list=$id"
+        uri.startsWith("spotify:episode:") -> "https://open.spotify.com/episode/$id"
+        else -> "https://open.spotify.com/${uri.split(':').getOrNull(1) ?: "playlist"}/$id"
     }
-    val kind = uri.split(':').getOrNull(1) ?: "playlist"
-    return "https://open.spotify.com/$kind/$id"
 }
 
 /**

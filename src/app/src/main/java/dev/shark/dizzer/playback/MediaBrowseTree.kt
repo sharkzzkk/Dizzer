@@ -199,7 +199,10 @@ class MediaBrowseTree(
      */
     private fun likeable(uri: String?): Boolean = uri != null && (
         uri.startsWith("spotify:track:") ||
-            (uri.startsWith(dev.shark.dizzer.backend.youtube.YouTubeBackend.TRACK_PREFIX) && app.youtubeAccount.isSignedIn)
+            (app.youtubeAccount.isSignedIn && (
+                uri.startsWith(dev.shark.dizzer.backend.youtube.YouTubeBackend.TRACK_PREFIX) ||
+                    uri.startsWith(dev.shark.dizzer.backend.youtube.YouTubeBackend.VIDEO_PREFIX)
+                ))
         )
 
     override fun onConnect(
@@ -287,7 +290,8 @@ class MediaBrowseTree(
         val player = session.player
         val uri = player.currentMediaItem?.mediaId ?: return
         if (!likeable(uri)) return
-        val youtube = uri.startsWith(dev.shark.dizzer.backend.youtube.YouTubeBackend.TRACK_PREFIX)
+        val youtube = uri.startsWith(dev.shark.dizzer.backend.youtube.YouTubeBackend.TRACK_PREFIX) ||
+            uri.startsWith(dev.shark.dizzer.backend.youtube.YouTubeBackend.VIDEO_PREFIX)
 
         val nowLiked = app.likedStore.toggle(uri)
         val id = uri.substringAfterLast(':')
