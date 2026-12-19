@@ -277,7 +277,7 @@ object SpotifyOAuth {
  * matters, and closes.
  * Only the device's own browser can reach it.
  */
-private class LoopbackReceiver(port: Int, private val doneMessage: String) : AutoCloseable {
+private class LoopbackReceiver(private val port: Int, private val doneMessage: String) : AutoCloseable {
 
     data class Callback(val code: String?, val state: String?, val error: String?)
 
