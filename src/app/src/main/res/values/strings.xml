@@ -676,17 +676,6 @@
     <string name="spicy_lyrics_key">Spicy Lyrics key</string>
     <string name="spicy_lyrics_get_key">Get a key</string>
     <string name="spicy_lyrics_remove">Remove the key</string>
-    <string name="ai_title">AI</string>
-    <string name="groq_note">Optional. Your own Groq key enables the AI effect in the player. It is stored encrypted on the phone.</string>
-    <string name="groq_key">Groq API key</string>
-    <string name="groq_remove">Remove the key</string>
-    <string name="vocal_model_title">Vocal separation</string>
-    <string name="vocal_model_note">The model that takes the instrumental out is a one-time download of about 300 MB. It stays on the phone and runs offline.</string>
-    <string name="vocal_model_download">Download the model</string>
-    <string name="vocal_model_downloading">Downloading… %1$d%%</string>
-    <string name="vocal_model_ready">Model on the phone</string>
-    <string name="vocal_model_remove">Remove the model</string>
-    <string name="vocal_model_retry">Try the download again</string>
     <string name="lyrics_more_sources">More sources</string>
     <string name="lyrics_sources">Sources</string>
     <string name="lyrics_preferred_title">Lyrics source</string>
@@ -742,7 +731,6 @@
     <string name="new_episodes">New episodes from your podcasts</string>
     <string name="podcast_count">%1$d podcasts</string>
     <string name="lyrics_delay">Lyrics delay</string>
-    <string name="remove_instrumental">Remove instrumental</string>
     <string name="theme_pure_black">Pure black</string>
     <string name="theme_pure_black_note">In the dark theme, pages on true black: on an OLED screen those pixels are off.</string>
     <string name="lyrics_folder_title">Lyrics files</string>

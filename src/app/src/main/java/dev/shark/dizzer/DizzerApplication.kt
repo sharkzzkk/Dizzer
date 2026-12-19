@@ -78,8 +78,6 @@ class DizzerApplication : Application(), ImageLoaderFactory {
         // over what the listener had set.
         dev.shark.dizzer.playback.AudioEffects.load(this)
         dev.shark.dizzer.playback.Equalizer.load(this)
-        dev.shark.dizzer.playback.GroqSettings.attach(this)
-        dev.shark.dizzer.playback.VocalIsolationModel.attach(this)
 
         // Where the extras live, and which tracks are worth keeping them for.
         // Attached here rather than in the service: Catalog reaches for it on
