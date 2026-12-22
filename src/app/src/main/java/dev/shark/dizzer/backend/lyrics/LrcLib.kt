@@ -141,7 +141,6 @@ object LrcLib {
         }
     }
 
-    /** Null on anything but a 200, which includes LrcLib's 404 for "no match". */
     /**
      * Serialize requests across tracks. LRCLIB asks clients to leave a short
      * gap between calls and to honor Retry-After after a 429; parallel song
