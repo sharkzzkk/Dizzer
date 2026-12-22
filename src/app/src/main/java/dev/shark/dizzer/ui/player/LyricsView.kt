@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import dev.shark.dizzer.data.LyricLine
+import dev.shark.dizzer.ui.theme.RobotoFlex
 import dev.shark.dizzer.data.LyricWord
 import dev.shark.dizzer.data.Lyrics
 import kotlin.math.abs
@@ -727,6 +728,7 @@ private fun lyicTextStyle(isBackground: Boolean = false): TextStyle {
     val baseSize = if (isBackground) 18f else 27f
     val baseLineHeight = if (isBackground) 24f else 33f
     return MaterialTheme.typography.headlineSmall.copy(
+        fontFamily = RobotoFlex,
         fontWeight = if (isBackground) FontWeight.SemiBold else FontWeight.Bold,
         fontSize = (baseSize * visualSettings.lyricsSize).sp,
         lineHeight = (baseLineHeight * visualSettings.lyricsSize).sp,

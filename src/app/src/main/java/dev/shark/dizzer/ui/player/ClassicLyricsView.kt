@@ -36,6 +36,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.shark.dizzer.ui.theme.RobotoFlex
 import dev.shark.dizzer.data.LyricLine
 import dev.shark.dizzer.data.Lyrics
 import kotlin.math.abs
@@ -130,6 +131,7 @@ fun ClassicLyricsView(
                         AnnotatedString(line.text.ifBlank { "♪" })
                     },
                     style = MaterialTheme.typography.headlineSmall.copy(
+                        fontFamily = RobotoFlex,
                         fontSize = 24.sp,
                         lineHeight = 31.sp,
                         fontWeight = FontWeight.Bold,

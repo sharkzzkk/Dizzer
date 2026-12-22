@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.adamglin.PhosphorIcons
 import com.adamglin.phosphoricons.Regular
+import com.adamglin.phosphoricons.regular.ArrowClockwise
 import com.adamglin.phosphoricons.regular.CaretDown
 import com.adamglin.phosphoricons.regular.Quotes
 import com.adamglin.phosphoricons.regular.Check
@@ -164,7 +165,6 @@ fun LyricsOptionsPanel(
                     color = GlassInk,
                 )
             }
-            )
             Icon(
                 PhosphorIcons.Regular.X,
                 contentDescription = stringResource(R.string.close),

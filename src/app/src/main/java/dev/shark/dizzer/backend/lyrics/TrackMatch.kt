@@ -25,7 +25,7 @@ internal object TrackMatch {
     fun artist(expected: String, candidate: String): Boolean {
         val a = key(expected.primaryArtist())
         val b = key(candidate.primaryArtist())
-        return a.isNotBlank() && b.isNotBlank() && (a == b || a in b || b in a)
+        return a.isNotBlank() && b.isNotBlank() && a == b
     }
 
     fun duration(expectedMs: Long, candidateMs: Long, toleranceMs: Long = 5_000L): Boolean =

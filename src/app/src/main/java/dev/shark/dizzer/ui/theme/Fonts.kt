@@ -38,6 +38,21 @@ val Inter = FontFamily(
 )
 
 /**
+ * Variable sans for lyrics: slightly more width/weight control at large sizes,
+ * while the rest of the interface keeps Inter as its visual signature.
+ */
+@OptIn(ExperimentalTextApi::class)
+val RobotoFlex = FontFamily(
+    WEIGHTS.map { weight ->
+        Font(
+            R.font.roboto_flex,
+            weight = FontWeight(weight),
+            variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
+        )
+    },
+)
+
+/**
  * The face an artist's name is set in on their page, where the catalogue has
  * no lettering of their own for it.
  *
