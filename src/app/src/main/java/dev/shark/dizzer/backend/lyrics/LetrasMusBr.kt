@@ -36,13 +36,13 @@ object LetrasMusBr {
 
     private fun page(url: String): Triple<String, String, dev.shark.dizzer.data.Lyrics>? {
         val html = get(url) ?: return null
-        val title = Regex("<h1[^>]*>(.*?)</h1>", RegexOption.IGNORE_CASE or RegexOption.DOT_MATCHES_ALL)
+        val title = Regex("<h1[^>]*>(.*?)</h1>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
             .find(html)?.groupValues?.get(1)?.let(::plain).orEmpty()
-        val artist = Regex("<h2[^>]*>(.*?)</h2>", RegexOption.IGNORE_CASE or RegexOption.DOT_MATCHES_ALL)
+        val artist = Regex("<h2[^>]*>(.*?)</h2>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
             .find(html)?.groupValues?.get(1)?.let(::plain).orEmpty()
         val body = Regex(
             """<(?:div|p)[^>]+(?:class=['"][^'"]*lyric[^'"]*['"]|data-lyrics-container=['"]true['"])[^>]*>(.*?)</(?:div|p)>""",
-            RegexOption.IGNORE_CASE or RegexOption.DOT_MATCHES_ALL,
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
         ).findAll(html).map { plain(it.groupValues[1]) }.filter { it.isNotBlank() }.toList()
         if (body.isEmpty()) return null
         return Triple(title, artist, dev.shark.dizzer.data.Lyrics(
