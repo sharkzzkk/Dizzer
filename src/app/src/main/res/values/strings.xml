@@ -666,6 +666,7 @@
     <string name="lyrics_line">By line</string>
     <string name="lyrics_unsynced">Not synced</string>
     <string name="lyrics_nothing">No lyrics</string>
+    <string name="lyrics_refresh">Refresh lyrics</string>
     <string name="connecting_slow">Taking long? Play what is on your phone in the meantime.</string>
     <string name="go_offline">Switch to offline mode</string>
     <string name="lyrics_from">Lyrics from %1$s</string>

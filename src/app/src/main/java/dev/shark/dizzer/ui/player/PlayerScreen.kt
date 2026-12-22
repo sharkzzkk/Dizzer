@@ -391,7 +391,7 @@ fun PlayerScreen(
     /** The song the lyrics are for, so the panel can ask every source about it. */
     lyricsQuery: dev.shark.dizzer.backend.lyrics.LyricsQuery? = null,
     /** Words picked from another source in the panel. */
-    onLyricsChosen: (dev.shark.dizzer.data.Lyrics) -> Unit = {},
+    onLyricsChosen: (dev.shark.dizzer.backend.lyrics.LyricsQuery, dev.shark.dizzer.data.Lyrics) -> Unit = { _, _ -> },
     /** Who made the track, for the credits panel; null until it is asked for. */
     credits: dev.shark.dizzer.backend.spotify.SpotifyCredits.Credits?,
     creditsLoading: Boolean,
@@ -2983,7 +2983,7 @@ private fun LyricsStage(
     lyrics: dev.shark.dizzer.data.Lyrics?,
     loading: Boolean,
     query: dev.shark.dizzer.backend.lyrics.LyricsQuery?,
-    onChosen: (dev.shark.dizzer.data.Lyrics) -> Unit,
+    onChosen: (dev.shark.dizzer.backend.lyrics.LyricsQuery, dev.shark.dizzer.data.Lyrics) -> Unit,
     positionMs: State<Long>,
     isPlaying: Boolean,
     onSeek: (Long) -> Unit,

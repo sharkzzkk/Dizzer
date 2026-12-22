@@ -1194,7 +1194,18 @@ fun DizzerApp(
      * enough for the panel to say a song has no words before anybody has asked.
      * Naming the track the answer belongs to leaves no such moment.
      */
-    var lyricsFor by remember { mutableStateOf<String?>(null) }
+    var lyricsFor by remember { mutableStateOf<dev.shark.dizzer.backend.lyrics.LyricsQuery?>(null) }
+    var lyricsGeneration by remember { mutableStateOf(0L) }
+    val currentLyricsQuery by rememberUpdatedState(
+        playback.mediaId?.let {
+            dev.shark.dizzer.backend.lyrics.LyricsQuery(
+                uri = it,
+                title = playback.title,
+                artist = playback.artist,
+                durationMs = playback.durationMs,
+            )
+        },
+    )
 
     // One small question per track: is this one saved? The player draws a heart
     // from the answer, and there is no other way to know without reading the
@@ -1203,7 +1214,9 @@ fun DizzerApp(
 
     // Fetched per track. Most of the catalogue has none, so a null result is an
     // ordinary answer that shows an empty state rather than an error.
-    LaunchedEffect(playback.mediaId, playback.title, playback.artist) {
+    LaunchedEffect(playback.mediaId, playback.title, playback.artist, playback.durationMs) {
+        val generation = lyricsGeneration + 1L
+        lyricsGeneration = generation
         val uri = playback.mediaId
         if (uri == null) {
             lyrics = null
@@ -1226,18 +1239,19 @@ fun DizzerApp(
             own?.durationMs?.takeIf { it > 0 } ?: playback.durationMs
         }
 
-        if (currentTitle.isBlank()) return@LaunchedEffect
+        if (currentTitle.isBlank()) {
+            lyrics = null
+            lyricsFor = null
+            return@LaunchedEffect
+        }
 
         // Asked again for the same song (its title or artist arrived late)
         // with nothing to show yet: loading, not "no lyrics", until it answers.
-        if (lyricsFor != uri || lyrics == null) {
-            lyrics = null
-            lyricsFor = null
-        }
+        lyrics = null
+        lyricsFor = null
 
-        if (playback.mediaId != uri && localState.value.mediaId != uri) return@LaunchedEffect
-
-        lyrics = runCatching {
+        val query = dev.shark.dizzer.backend.lyrics.LyricsQuery(uri, currentTitle, currentArtist, currentDuration)
+        val answer = runCatching {
             (context.applicationContext as dev.shark.dizzer.DizzerApplication)
                 .activeBackend
                 .lyrics(
@@ -1248,22 +1262,22 @@ fun DizzerApp(
                 )
         }.getOrNull()
 
-        // Only if this is still the song being played. Dismiss the spinner by assigning lyricsFor.
-        if (playback.mediaId == uri || localState.value.mediaId == uri) {
-            lyricsFor = uri
-        } else {
-            lyrics = null
+        // A provider may finish after cancellation; only the current generation may commit it.
+        val stillCurrent = lyricsGeneration == generation &&
+            currentLyricsQuery?.uri == query.uri
+        if (stillCurrent) {
+            lyrics = answer
+            lyricsFor = query
         }
     }
 
     // Better words found after a song was shown some: word-timed lyrics from a
     // source further down the order. Swapped in if that song is still on.
-    val playingUri by rememberUpdatedState(playback.mediaId)
     LaunchedEffect(Unit) {
-        dev.shark.dizzer.backend.lyrics.LyricsLibrary.upgrades.collect { (uri, better) ->
-            if (uri == playingUri) {
+        dev.shark.dizzer.backend.lyrics.LyricsLibrary.upgrades.collect { (identity, better) ->
+            if (currentLyricsQuery?.let(identity::matches) == true && lyricsGeneration > 0L) {
                 lyrics = better
-                lyricsFor = uri
+                lyricsFor = identity.query
             }
         }
     }
@@ -3397,15 +3411,25 @@ fun DizzerApp(
                                 },
                                 // Shown at once; LyricsLibrary has already kept
                                 // it as this song's words from now on.
-                                onLyricsChosen = { chosen ->
-                                    lyrics = chosen
-                                    lyricsFor = playback.mediaId
+                                onLyricsChosen = { chosenQuery, chosen ->
+                                    val current = currentLyricsQuery
+                                    if (current != null &&
+                                        chosenQuery.uri == current.uri &&
+                                        chosenQuery.title.trim() == current.title.trim() &&
+                                        chosenQuery.artist.trim() == current.artist.trim()
+                                    ) {
+                                        lyrics = chosen
+                                        lyricsFor = chosenQuery
+                                    }
                                 },
                                 // Loading until the answer in hand is this
                                 // track's, which covers the wait before the
                                 // fetch has even begun.
                                 lyricsLoading = playback.mediaId != null &&
-                                    lyricsFor != playback.mediaId,
+                                    lyricsFor?.let { it.uri == playback.mediaId &&
+                                        it.title.trim() == playback.title.trim() &&
+                                        it.artist.trim() == playback.artist.trim()
+                                    } != true,
                                 credits = credits,
                                 creditsLoading = creditsLoading,
                                 onWantCredits = viewModel::loadCredits,

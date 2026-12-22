@@ -29,10 +29,23 @@ enum class LyricsSource(val label: String) {
     NETEASE("NetEase"),
     KUGOU("KuGou"),
     LYRICS_OVH("Lyrics.ovh"),
+    LETRAS_MUS_BR("Letras.mus.br"),
+    GENIUS("Genius"),
 }
 
 /** The song the words are asked for. */
 data class LyricsQuery(val uri: String, val title: String, val artist: String, val durationMs: Long)
+
+/** Stable identity carried by every asynchronous lyrics result. */
+data class LyricsIdentity(val query: LyricsQuery, val generation: Long = 0L) {
+    fun matches(other: LyricsQuery): Boolean =
+        query.uri == other.uri && same(query.title) == same(other.title) &&
+            same(query.artist) == same(other.artist) &&
+            (query.durationMs <= 0L || other.durationMs <= 0L ||
+                kotlin.math.abs(query.durationMs - other.durationMs) <= 8_000L)
+
+    private fun same(value: String): String = value.trim().lowercase()
+}
 
 /**
  * Every source of lyrics, in one place, and what they answered before.
@@ -101,6 +114,7 @@ object LyricsLibrary {
                 LyricsSource.APPLE_MUSIC, LyricsSource.BETTER_LYRICS,
                 LyricsSource.SPOTIFY, LyricsSource.LRCLIB, LyricsSource.NETEASE,
                 LyricsSource.KUGOU, LyricsSource.LYRICS_OVH,
+                LyricsSource.LETRAS_MUS_BR, LyricsSource.GENIUS,
             )
         } else {
             // The phone's own song's own words first: whoever wrote an LRC for
@@ -112,6 +126,7 @@ object LyricsLibrary {
                 },
                 LyricsSource.APPLE_MUSIC, LyricsSource.BETTER_LYRICS, LyricsSource.LRCLIB,
                 LyricsSource.NETEASE, LyricsSource.KUGOU, LyricsSource.LYRICS_OVH,
+                LyricsSource.LETRAS_MUS_BR, LyricsSource.GENIUS,
             )
         }
 
@@ -130,6 +145,8 @@ object LyricsLibrary {
             LyricsSource.NETEASE -> NetEase.lyrics(title, artist, duration)
             LyricsSource.KUGOU -> KuGou.lyrics(title, artist, duration)
             LyricsSource.LYRICS_OVH -> LyricsOvh.lyrics(title, artist, duration)
+            LyricsSource.LETRAS_MUS_BR -> LetrasMusBr.lyrics(title, artist, duration)
+            LyricsSource.GENIUS -> Genius.lyrics(title, artist, duration)
         }
     }.getOrNull()?.let(::clean)?.takeIf { it.lines.isNotEmpty() }?.copy(source = source.name)
 
@@ -180,13 +197,14 @@ object LyricsLibrary {
 
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
 
-    private val _upgrades = kotlinx.coroutines.flow.MutableSharedFlow<Pair<String, Lyrics>>(extraBufferCapacity = 4)
+    private val _upgrades = kotlinx.coroutines.flow.MutableSharedFlow<Pair<LyricsIdentity, Lyrics>>(extraBufferCapacity = 4)
 
     /**
-     * Better words found for a song after it was shown some: the uri and the
-     * words. The player swaps them in if that song is still the one playing.
+     * Better words found for a song after it was shown some: the complete
+     * lyrics identity and the words. The player swaps them in only if that
+     * exact song metadata is still the one playing.
      */
-    val upgrades: kotlinx.coroutines.flow.SharedFlow<Pair<String, Lyrics>> = _upgrades
+    val upgrades: kotlinx.coroutines.flow.SharedFlow<Pair<LyricsIdentity, Lyrics>> = _upgrades
 
     /**
      * Every source asked about a song, once, together: shared by the choice
@@ -197,7 +215,7 @@ object LyricsLibrary {
     private val surveys = android.util.LruCache<String, Map<LyricsSource, kotlinx.coroutines.Deferred<Lyrics?>>>(16)
 
     private fun surveyKey(query: LyricsQuery): String =
-        "${query.uri}\n${same(query.title)}\n${same(query.artist)}"
+        "${query.uri}\n${same(query.title)}\n${same(query.artist)}\n${query.durationMs.coerceAtLeast(0L) / 1_000L}"
 
     fun survey(query: LyricsQuery): Map<LyricsSource, kotlinx.coroutines.Deferred<Lyrics?>> = synchronized(surveys) {
         // By the song and the names it was asked by: most sources search by
@@ -264,7 +282,8 @@ object LyricsLibrary {
         if (LocalLyrics.handles(query.uri)) {
             fetch(LyricsSource.LOCAL_FILE, query)?.let { return it }
         }
-        cached(query.uri, query.title)?.takeIf { it.chosen || shows(query.uri, it.lyrics) }?.let { entry ->
+        cached(query.uri, query.title, query.artist, query.durationMs)
+            ?.takeIf { it.chosen || shows(query.uri, it.lyrics) }?.let { entry ->
             // Picked by an older rule, or before a source existed: looked at
             // again once a session, unless the listener chose it.
             // Kept with no source named, from before sources were: the same
@@ -283,7 +302,7 @@ object LyricsLibrary {
         // One source to wait for, and its answer is the answer.
         if (preferred != null) {
             val found = survey[preferred]?.let { runCatching { it.await() }.getOrNull() }
-            found?.let { keep(query.uri, it, chosen = false, title = query.title) }
+            found?.let { keep(query.uri, it, chosen = false, query = query) }
             return found
         }
         val decided = withTimeoutOrNull(DECIDE_MS) {
@@ -307,7 +326,7 @@ object LyricsLibrary {
             shown = winner(order, answeredSoFar(survey), final = true, preferred = preferred)
         }
         val all = answeredSoFar(survey).size == survey.size
-        shown?.let { keep(query.uri, it, chosen = false, title = query.title) }
+        shown?.let { keep(query.uri, it, chosen = false, query = query) }
         if (!all) improveLater(query, shown)
         return shown
     }
@@ -323,7 +342,7 @@ object LyricsLibrary {
             val answered = survey.mapValues { (_, answer) -> runCatching { answer.await() }.getOrNull() }
             val preferred = preferredFor(query.uri)
             val best = winner(sourcesFor(query.uri), answered, final = true, preferred = preferred)
-            val free = cached(query.uri, query.title)?.chosen != true
+            val free = cached(query.uri, query.title, query.artist, query.durationMs)?.chosen != true
             // The preferred source's words are not replaced by finer ones,
             // and replace anything that is not theirs.
             val holdsPreferred = preferred != null && current?.source == preferred.name
@@ -336,7 +355,7 @@ object LyricsLibrary {
             // button with nothing to name.
             val named = current?.source != null || current == null || name(query, current, answered)
             if (better || (!named && best != null && free)) {
-                keep(query.uri, best!!, chosen = false, title = query.title)
+                keep(query.uri, best!!, chosen = false, query = query)
                 // A download's copy too, which is read before anything else:
                 // left as it was, it would be the one shown on the next play.
                 if (keptForGood(best)) withContext(Dispatchers.IO) {
@@ -348,7 +367,7 @@ object LyricsLibrary {
                     }
                 }
                 android.util.Log.i("LyricsLibrary", "better lyrics for ${query.uri} from ${best.source}")
-                _upgrades.tryEmit(query.uri to best)
+                _upgrades.tryEmit(LyricsIdentity(query) to best)
             }
         }
     }
@@ -368,7 +387,9 @@ object LyricsLibrary {
         val source = sourcesFor(uri).firstOrNull { answered[it]?.let(::lines) == text } ?: return false
         android.util.Log.i("LyricsLibrary", "kept lyrics for $uri named ${source.name}")
         val named = current.copy(source = source.name)
-        cached(uri)?.takeIf { lines(it.lyrics) == text }?.let { keep(uri, named, it.chosen, query.title) }
+        cached(uri, query.title, query.artist, query.durationMs)
+            ?.takeIf { lines(it.lyrics) == text }
+            ?.let { keep(uri, named, it.chosen, query = query) }
         withContext(Dispatchers.IO) {
             runCatching {
                 val download = dev.shark.dizzer.download.DownloadExtras
@@ -377,7 +398,7 @@ object LyricsLibrary {
                 }
             }
         }
-        _upgrades.tryEmit(uri to named)
+        _upgrades.tryEmit(LyricsIdentity(query) to named)
         return true
     }
 
@@ -427,13 +448,13 @@ object LyricsLibrary {
         dev.shark.dizzer.download.DownloadExtras.forgetLyrics(query.uri)
     }
 
-    suspend fun choose(uri: String, lyrics: Lyrics) {
-        keep(uri, lyrics, chosen = true)
+    suspend fun choose(query: LyricsQuery, lyrics: Lyrics) {
+        keep(query.uri, lyrics, chosen = true, query = query)
         // Not beside a download, which keeps its words for good; see cached.
         if (!keptForGood(lyrics)) return
         withContext(Dispatchers.IO) {
             runCatching {
-                dev.shark.dizzer.download.DownloadExtras.rememberLyrics(uri, json.encodeToString(Lyrics.serializer(), lyrics))
+                dev.shark.dizzer.download.DownloadExtras.rememberLyrics(query.uri, json.encodeToString(Lyrics.serializer(), lyrics))
             }
         }
     }
@@ -445,6 +466,8 @@ object LyricsLibrary {
         val lyrics: Lyrics,
         /** The title the song was asked by; null for entries kept before this was. */
         val title: String? = null,
+        val artist: String? = null,
+        val durationMs: Long = 0L,
     )
 
     private val memory = android.util.LruCache<String, Entry>(64)
@@ -459,11 +482,20 @@ object LyricsLibrary {
      * title was written down, is asked again instead. A listener's choice is
      * theirs, and kept whatever it was asked by.
      */
-    private suspend fun cached(uri: String, title: String? = null): Entry? {
+    private suspend fun cached(
+        uri: String,
+        title: String? = null,
+        artist: String? = null,
+        durationMs: Long = 0L,
+    ): Entry? {
         val entry = memory.get(uri) ?: withContext(Dispatchers.IO) {
             runCatching { json.decodeFromString<Entry>(file(uri)?.readText() ?: return@withContext null) }.getOrNull()
         } ?: return null
-        if (title != null && !entry.chosen && (entry.title == null || same(entry.title) != same(title))) return null
+        if (title != null && entry.title != null && same(entry.title) != same(title)) return null
+        if (artist != null && entry.artist != null && same(entry.artist) != same(artist)) return null
+        if (entry.durationMs > 0L && durationMs > 0L &&
+            kotlin.math.abs(entry.durationMs - durationMs) > 8_000L
+        ) return null
         // A month at most for anything picked by the order, and for Spicy
         // Lyrics' answers even when chosen: its terms let a copy be kept for
         // thirty days and no longer.
@@ -473,8 +505,20 @@ object LyricsLibrary {
         return entry
     }
 
-    private suspend fun keep(uri: String, lyrics: Lyrics, chosen: Boolean, title: String? = null) {
-        val entry = Entry(System.currentTimeMillis(), chosen, lyrics, title)
+    private suspend fun keep(
+        uri: String,
+        lyrics: Lyrics,
+        chosen: Boolean,
+        query: LyricsQuery? = null,
+    ) {
+        val entry = Entry(
+            savedAt = System.currentTimeMillis(),
+            chosen = chosen,
+            lyrics = lyrics,
+            title = query?.title,
+            artist = query?.artist,
+            durationMs = query?.durationMs ?: 0L,
+        )
         memory.put(uri, entry)
         withContext(Dispatchers.IO) {
             runCatching { file(uri)?.writeText(json.encodeToString(Entry.serializer(), entry)) }

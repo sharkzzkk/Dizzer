@@ -101,7 +101,7 @@ fun LyricsOptionsPanel(
     current: String?,
     style: LyricsStyle,
     onStyle: (LyricsStyle) -> Unit,
-    onChoose: (Lyrics) -> Unit,
+    onChoose: (LyricsQuery, Lyrics) -> Unit,
     onDismiss: () -> Unit,
     backdrop: Backdrop,
 ) {
@@ -139,10 +139,7 @@ fun LyricsOptionsPanel(
                 color = GlassInk,
                 modifier = Modifier.weight(1f),
             )
-            Text(
-                text = "Rebuscar",
-                style = MaterialTheme.typography.labelLarge,
-                color = GlassInk,
+            Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .pressable({
@@ -152,6 +149,21 @@ fun LyricsOptionsPanel(
                         }
                     }, shape = RoundedCornerShape(50))
                     .padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    PhosphorIcons.Regular.ArrowClockwise,
+                    contentDescription = stringResource(R.string.lyrics_refresh),
+                    tint = GlassInk,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = stringResource(R.string.lyrics_refresh),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = GlassInk,
+                )
+            }
             )
             Icon(
                 PhosphorIcons.Regular.X,
@@ -191,8 +203,8 @@ fun LyricsOptionsPanel(
                     ) {
                         val chosen = found ?: return@SourceRow
                         scope.launch {
-                            LyricsLibrary.choose(query.uri, chosen)
-                            onChoose(chosen)
+                            LyricsLibrary.choose(query, chosen)
+                            onChoose(query, chosen)
                             onDismiss()
                         }
                     }
