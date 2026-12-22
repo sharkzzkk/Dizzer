@@ -158,7 +158,7 @@ object LyricsLibrary {
      * the player highlight empty lines and made a bad answer win over a useful
      * fallback.
      */
-    private fun clean(lyrics: Lyrics): Lyrics {
+    internal fun clean(lyrics: Lyrics): Lyrics {
         val lines = lyrics.lines
             .map { line ->
                 line.copy(
@@ -170,7 +170,9 @@ object LyricsLibrary {
                     },
                 )
             }
-            .filter { it.text.isNotBlank() }
+            // Keep timestamped empty rows: they represent instrumental gaps,
+            // not missing data. Dropping them leaves the previous line active.
+            .filter { it.text.isNotBlank() || it.startTimeMs != null || it.words.isNotEmpty() }
             .fold(mutableListOf<dev.shark.dizzer.data.LyricLine>()) { result, line ->
                 if (result.lastOrNull() != line) result += line
                 result
