@@ -119,11 +119,13 @@ Assets identificados em `src/app/src/main/res/font`:
 
 `Fonts.kt` declara Inter como família de interface e Instrument Serif para títulos de destaque. O tema também oferece a fonte padrão do sistema. Roboto Flex já está empacotada e é uma candidata forte para uma opção adicional, por ser variável e oferecer controle de peso/largura. Instrument Serif deve continuar restrita a títulos, não ao corpo das letras.
 
-Recomendação:
-- Inter: padrão atual de interface e leitura.
-- Roboto Flex: opção alternativa para letras, com peso e largura ajustáveis.
-- Fonte do sistema: opção de acessibilidade e preferência pessoal.
-- Instrument Serif: títulos e elementos editoriais.
+Implementação nesta branch:
+- Inter: permanece como padrão da interface.
+- Roboto Flex: família variável adicionada a Fonts.kt e aplicada aos leitores animado e clássico de letras.
+- Fonte do sistema: continua disponível na preferência existente.
+- Instrument Serif: permanece restrita a títulos e elementos editoriais.
+
+A validação visual final ainda deve comparar quebra de linha, alturas e acentos em aparelhos reais.
 
 Antes de adicionar outra família, comparar legibilidade em 14–30sp, acentos/diacríticos, cirílico, japonês e árabe, quebra de linha, altura de linha e tamanho total do APK. Manter licenças OFL junto aos assets.
 
