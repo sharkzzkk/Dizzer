@@ -35,16 +35,16 @@ object Genius {
 
     private fun page(url: String, expectedArtist: String): Triple<String, String, dev.shark.dizzer.data.Lyrics>? {
         val html = get(url) ?: return null
-        val title = Regex("<title[^>]*>(.*?) Lyrics", RegexOption.IGNORE_CASE or RegexOption.DOT_MATCHES_ALL)
+        val title = Regex("<title[^>]*>(.*?) Lyrics", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
             .find(html)?.groupValues?.get(1)?.let(::plain).orEmpty()
         val containers = Regex(
             "data-lyrics-container=\\\"true\\\"[^>]*>(.*?)</div>",
-            RegexOption.IGNORE_CASE or RegexOption.DOT_MATCHES_ALL,
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
         ).findAll(html).map { plain(it.groupValues[1]) }.filter { it.isNotBlank() }.toList()
         if (title.isBlank() || containers.isEmpty()) return null
         val artist = Regex(
             """<a[^>]+href=['"]/artists/[^'"]+['"][^>]*>(.*?)</a>""",
-            RegexOption.IGNORE_CASE or RegexOption.DOT_MATCHES_ALL,
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
         ).find(html)?.groupValues?.get(1)?.let(::plain)
             ?.takeIf(String::isNotBlank)
             ?: expectedArtist
