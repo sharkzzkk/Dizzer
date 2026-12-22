@@ -3,6 +3,9 @@ package dev.shark.dizzer.backend.lyrics
 import dev.shark.dizzer.data.LyricLine
 import dev.shark.dizzer.data.Lyrics
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -21,6 +24,10 @@ import org.json.JSONObject
  * answers null rather than raising.
  */
 object LrcLib {
+
+    private val requestMutex = Mutex()
+    private var lastRequestAtMs = 0L
+    private var retryNotBeforeMs = 0L
 
     private val http = OkHttpClient.Builder()
         .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
@@ -85,7 +92,7 @@ object LrcLib {
         synced = false,
     )
 
-    private fun search(title: String, artist: String, durationMs: Long): Lyrics? {
+    private suspend fun search(title: String, artist: String, durationMs: Long): Lyrics? {
         val query = "$title $artist".trim()
         val searchUrl = "https://lrclib.net/api/search?q=" + java.net.URLEncoder.encode(query, "UTF-8")
         val raw = get(searchUrl) ?: return null
@@ -135,16 +142,44 @@ object LrcLib {
     }
 
     /** Null on anything but a 200, which includes LrcLib's 404 for "no match". */
-    private fun get(url: String): String? = runCatching {
-        val request = Request.Builder()
-            .url(url)
-            // LrcLib asks clients to identify themselves.
-            .header("User-Agent", USER_AGENT)
-            .build()
-        http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) null else response.body?.string()
+    /**
+     * Serialize requests across tracks. LRCLIB asks clients to leave a short
+     * gap between calls and to honor Retry-After after a 429; parallel song
+     * changes used to let the source fan out requests from the player.
+     */
+    private suspend fun get(url: String): String? = requestMutex.withLock {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val waitMs = maxOf(
+            250L - (now - lastRequestAtMs),
+            retryNotBeforeMs - now,
+            0L,
+        )
+        if (waitMs > 0L) delay(waitMs)
+
+        val result = withContext(Dispatchers.IO) {
+            runCatching {
+                val request = Request.Builder()
+                    .url(url)
+                    // LrcLib asks clients to identify themselves.
+                    .header("User-Agent", USER_AGENT)
+                    .build()
+                http.newCall(request).execute().use { response ->
+                    if (response.code == 429) {
+                        val seconds = response.header("Retry-After")?.toLongOrNull()
+                        if (seconds != null && seconds > 0L) {
+                            retryNotBeforeMs = maxOf(
+                                retryNotBeforeMs,
+                                android.os.SystemClock.elapsedRealtime() + seconds * 1_000L,
+                            )
+                        }
+                    }
+                    if (response.isSuccessful) response.body?.string() else null
+                }
+            }.getOrNull()
         }
-    }.getOrNull()
+        lastRequestAtMs = android.os.SystemClock.elapsedRealtime()
+        result
+    }
 
     /**
      * `[mm:ss.xx] words` per line.
