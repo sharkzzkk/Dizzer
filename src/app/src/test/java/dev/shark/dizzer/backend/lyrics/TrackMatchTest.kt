@@ -15,6 +15,10 @@ class TrackMatchTest {
     @Test fun artistMustMatch() {
         assertTrue(TrackMatch.artist("DJ da ZL", "DJ da ZL"))
         assertFalse(TrackMatch.artist("DJ da ZL", "DJ de outra região"))
+        // Substring matches can select a completely different artist and mix lyrics.
+        assertFalse(TrackMatch.artist("The Weeknd", "Week"))
+        assertFalse(TrackMatch.artist("Adele", "Adele X"))
+        assertTrue(TrackMatch.artist("Adele", "Adele feat. Sam Smith"))
     }
 
     @Test fun durationRejectsDifferentRecordings() {
