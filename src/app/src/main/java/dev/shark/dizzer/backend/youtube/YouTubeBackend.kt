@@ -105,7 +105,8 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
             // token — worth doing when this backend's search is the one being
             // used, and not worth pretending to do from here.
             if (offset > 0) return@withContext SearchResults()
-            val trimmed = query.trim()
+            val trimmed = query.trim().replace(Regex("\\s+"), " ")
+            if (trimmed.isBlank()) return@withContext SearchResults()
 
             // Ask YouTube Music for its combined results first. This is one
             // request instead of seven concurrent filtered requests, which were
@@ -224,6 +225,7 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
     private suspend fun searchItems(query: String, filter: YouTube.SearchFilter): List<YTItem> =
         YouTube.search(query, filter)
             .onFailure { android.util.Log.w(LOG_TAG, "filtered search failed for '$query' (${filter.value}): $it") }
+            .map { result -> result.items }
             .getOrDefault(emptyList())
 
     /**
