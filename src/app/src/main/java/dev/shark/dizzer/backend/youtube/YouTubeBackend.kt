@@ -107,6 +107,66 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
             if (offset > 0) return@withContext SearchResults()
             val trimmed = query.trim()
 
+            // Ask YouTube Music for its combined results first. This is one
+            // request instead of seven concurrent filtered requests, which were
+            // prone to being throttled and whose failures used to look like
+            // legitimate empty searches.
+            val combined = YouTube.searchSummary(trimmed)
+                .onFailure { android.util.Log.w(LOG_TAG, "combined search failed for '$trimmed': $it") }
+                .getOrNull()
+                ?.summaries
+                ?.flatMap { it.items }
+                .orEmpty()
+                .distinctBy { it.id }
+
+            if (combined.isNotEmpty()) {
+                val songs = combined.filterIsInstance<SongItem>()
+                val episodes = combined.filterIsInstance<EpisodeItem>()
+                return@withContext SearchResults(
+                    tracks = songs.filterNot { it.isVideoSong || it.isEpisode }.map(::toCatalogTrack),
+                    albums = combined.filterIsInstance<AlbumItem>().map { album ->
+                        SearchItem(
+                            uri = "$PLAYLIST_PREFIX${album.playlistId}",
+                            title = album.title,
+                            subtitle = album.artists?.joinToString(", ") { it.name }
+                                ?.ifBlank { labels.album } ?: labels.album,
+                            artworkUrl = album.thumbnail.atSize(COVER_SIZE),
+                        )
+                    },
+                    artists = combined.filterIsInstance<ArtistItem>().map { artist ->
+                        SearchItem(
+                            uri = "$ARTIST_PREFIX${artist.id}",
+                            title = artist.title,
+                            subtitle = labels.artist,
+                            artworkUrl = artist.thumbnail?.atSize(COVER_SIZE),
+                        )
+                    },
+                    videos = songs.filter { it.isVideoSong }.map(::toVideoTrack),
+                    playlists = combined.filterIsInstance<PlaylistItem>().map { playlist ->
+                        SearchItem(
+                            uri = "$PLAYLIST_PREFIX${playlist.id}",
+                            title = playlist.title,
+                            subtitle = labels.playlist,
+                            artworkUrl = playlist.thumbnail?.atSize(COVER_SIZE),
+                        )
+                    },
+                    podcasts = combined.filterIsInstance<PodcastItem>().mapNotNull { show ->
+                        val tile = toCatalogPlaylist(show) ?: return@mapNotNull null
+                        SearchItem(
+                            uri = tile.uri,
+                            title = tile.name,
+                            subtitle = tile.subtitle ?: labels.podcast,
+                            artworkUrl = tile.artworkUrl,
+                        )
+                    },
+                    episodes = episodes.map(::toCatalogTrack) +
+                        songs.filter { it.isEpisode }.map(::toCatalogTrack),
+                )
+            }
+
+            // Compatibility fallback: if YouTube changes the combined response
+            // shape, retain the individual category searches rather than showing
+            // a false "not found".
             coroutineScope {
                 val songs = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_SONG) }
                 val albums = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_ALBUM) }
@@ -114,8 +174,6 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
                 val playlists = async {
                     searchItems(trimmed, YouTube.SearchFilter.FILTER_COMMUNITY_PLAYLIST)
                 }
-                // Videos of every kind YouTube Music has: music videos, and the
-                // uploads people listen to rather than watch (ASMR, sessions).
                 val videos = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_VIDEO) }
                 val podcasts = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_PODCAST) }
                 val episodes = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_EPISODE) }
@@ -162,10 +220,10 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
             }
         }
 
-    /** One filtered search, with a failure treated as "nothing of this kind". */
+    /** One filtered fallback search. Keep the actual failure in Logcat. */
     private suspend fun searchItems(query: String, filter: YouTube.SearchFilter): List<YTItem> =
         YouTube.search(query, filter)
-            .map { it.items }
+            .onFailure { android.util.Log.w(LOG_TAG, "filtered search failed for '$query' (${filter.value}): $it") }
             .getOrDefault(emptyList())
 
     /**
