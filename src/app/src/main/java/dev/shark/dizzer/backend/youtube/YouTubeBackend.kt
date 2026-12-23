@@ -87,12 +87,9 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
     }
 
     /**
-     * Songs, albums, artists and playlists, in four calls.
-     *
-     * InnerTube filters a search to one kind at a time, so the four rows the
-     * UI shows are four requests. Run together rather than one after another:
-     * serially this is the slowest thing on the screen, and they do not depend
-     * on each other.
+     * Search the combined catalogue first, then ask category endpoints for
+     * important sections the summary omitted. This avoids turning a partial
+     * summary into a false "not found" result.
      */
     override suspend fun search(
         query: String,
@@ -100,18 +97,12 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
         offset: Int,
     ): SearchResults =
         withContext(Dispatchers.IO) {
-            // One page only. YouTube's search is a continuation token rather
-            // than an offset, and asking for a second page means keeping that
-            // token — worth doing when this backend's search is the one being
-            // used, and not worth pretending to do from here.
+            // InnerTube exposes continuations per category, not a numeric
+            // offset. Until a category cursor exists, later pages are empty.
             if (offset > 0) return@withContext SearchResults()
             val trimmed = query.trim().replace(Regex("\\s+"), " ")
             if (trimmed.isBlank()) return@withContext SearchResults()
 
-            // Ask YouTube Music for its combined results first. This is one
-            // request instead of seven concurrent filtered requests, which were
-            // prone to being throttled and whose failures used to look like
-            // legitimate empty searches.
             val combined = YouTube.searchSummary(trimmed)
                 .onFailure { android.util.Log.w(LOG_TAG, "combined search failed for '$trimmed': $it") }
                 .getOrNull()
@@ -120,12 +111,43 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
                 .orEmpty()
                 .distinctBy { it.id }
 
+            val songs = combined.filterIsInstance<SongItem>()
+            val albums = combined.filterIsInstance<AlbumItem>()
+            val artists = combined.filterIsInstance<ArtistItem>()
+            val playlists = combined.filterIsInstance<PlaylistItem>()
+            val videos = songs.filter { it.isVideoSong }
+            val episodes = combined.filterIsInstance<EpisodeItem>()
+
+            // Search the song endpoint if the broad summary returned only an
+            // artist/album card. This is the common case that used to look like
+            // a missing song even though the catalogue had it.
+            val fallbackSongs = if (combined.isNotEmpty() && songs.none { !it.isVideoSong && !it.isEpisode }) {
+                searchItems(trimmed, YouTube.SearchFilter.FILTER_SONG).filterIsInstance<SongItem>()
+            } else {
+                emptyList()
+            }
+            // YouTube separates editorial playlists from community playlists.
+            // Search both kinds when the summary did not return a list.
+            val fallbackPlaylists = if (combined.isNotEmpty() && playlists.isEmpty()) {
+                val community = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_COMMUNITY_PLAYLIST) }
+                val featured = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_FEATURED_PLAYLIST) }
+                (community.await() + featured.await()).filterIsInstance<PlaylistItem>()
+            } else {
+                emptyList()
+            }
+            val fallbackVideos = if (combined.isNotEmpty() && videos.isEmpty()) {
+                searchItems(trimmed, YouTube.SearchFilter.FILTER_VIDEO).filterIsInstance<SongItem>()
+            } else {
+                emptyList()
+            }
+
             if (combined.isNotEmpty()) {
-                val songs = combined.filterIsInstance<SongItem>()
-                val episodes = combined.filterIsInstance<EpisodeItem>()
                 return@withContext SearchResults(
-                    tracks = songs.filterNot { it.isVideoSong || it.isEpisode }.map(::toCatalogTrack),
-                    albums = combined.filterIsInstance<AlbumItem>().map { album ->
+                    tracks = (songs.filterNot { it.isVideoSong || it.isEpisode } +
+                        fallbackSongs.filterNot { it.isVideoSong || it.isEpisode })
+                        .distinctBy { it.id }
+                        .map(::toCatalogTrack),
+                    albums = albums.map { album ->
                         SearchItem(
                             uri = "$PLAYLIST_PREFIX${album.playlistId}",
                             title = album.title,
@@ -134,7 +156,7 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
                             artworkUrl = album.thumbnail.atSize(COVER_SIZE),
                         )
                     },
-                    artists = combined.filterIsInstance<ArtistItem>().map { artist ->
+                    artists = artists.map { artist ->
                         SearchItem(
                             uri = "$ARTIST_PREFIX${artist.id}",
                             title = artist.title,
@@ -142,8 +164,8 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
                             artworkUrl = artist.thumbnail?.atSize(COVER_SIZE),
                         )
                     },
-                    videos = songs.filter { it.isVideoSong }.map(::toVideoTrack),
-                    playlists = combined.filterIsInstance<PlaylistItem>().map { playlist ->
+                    videos = (videos + fallbackVideos).distinctBy { it.id }.map(::toVideoTrack),
+                    playlists = (playlists + fallbackPlaylists).distinctBy { it.id }.map { playlist ->
                         SearchItem(
                             uri = "$PLAYLIST_PREFIX${playlist.id}",
                             title = playlist.title,
@@ -165,23 +187,26 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
                 )
             }
 
-            // Compatibility fallback: if YouTube changes the combined response
-            // shape, retain the individual category searches rather than showing
-            // a false "not found".
+            // Compatibility path for an unavailable or structurally changed
+            // summary endpoint. Keep independent categories so a failure in
+            // one does not suppress the rest of the search.
             coroutineScope {
-                val songs = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_SONG) }
-                val albums = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_ALBUM) }
-                val artists = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_ARTIST) }
-                val playlists = async {
+                val songResults = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_SONG) }
+                val albumResults = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_ALBUM) }
+                val artistResults = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_ARTIST) }
+                val communityResults = async {
                     searchItems(trimmed, YouTube.SearchFilter.FILTER_COMMUNITY_PLAYLIST)
                 }
-                val videos = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_VIDEO) }
-                val podcasts = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_PODCAST) }
-                val episodes = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_EPISODE) }
+                val featuredResults = async {
+                    searchItems(trimmed, YouTube.SearchFilter.FILTER_FEATURED_PLAYLIST)
+                }
+                val videoResults = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_VIDEO) }
+                val podcastResults = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_PODCAST) }
+                val episodeResults = async { searchItems(trimmed, YouTube.SearchFilter.FILTER_EPISODE) }
 
                 SearchResults(
-                    tracks = songs.await().filterIsInstance<SongItem>().map(::toCatalogTrack),
-                    albums = albums.await().filterIsInstance<AlbumItem>().map { album ->
+                    tracks = songResults.await().filterIsInstance<SongItem>().map(::toCatalogTrack),
+                    albums = albumResults.await().filterIsInstance<AlbumItem>().map { album ->
                         SearchItem(
                             uri = "$PLAYLIST_PREFIX${album.playlistId}",
                             title = album.title,
@@ -190,7 +215,7 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
                             artworkUrl = album.thumbnail.atSize(COVER_SIZE),
                         )
                     },
-                    artists = artists.await().filterIsInstance<ArtistItem>().map { artist ->
+                    artists = artistResults.await().filterIsInstance<ArtistItem>().map { artist ->
                         SearchItem(
                             uri = "$ARTIST_PREFIX${artist.id}",
                             title = artist.title,
@@ -198,16 +223,19 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
                             artworkUrl = artist.thumbnail?.atSize(COVER_SIZE),
                         )
                     },
-                    videos = videos.await().filterIsInstance<SongItem>().map(::toVideoTrack),
-                    playlists = playlists.await().filterIsInstance<PlaylistItem>().map { playlist ->
-                        SearchItem(
-                            uri = "$PLAYLIST_PREFIX${playlist.id}",
-                            title = playlist.title,
-                            subtitle = labels.playlist,
-                            artworkUrl = playlist.thumbnail?.atSize(COVER_SIZE),
-                        )
-                    },
-                    podcasts = podcasts.await().filterIsInstance<PodcastItem>().mapNotNull { show ->
+                    videos = videoResults.await().filterIsInstance<SongItem>().map(::toVideoTrack),
+                    playlists = (
+                        communityResults.await().filterIsInstance<PlaylistItem>() +
+                            featuredResults.await().filterIsInstance<PlaylistItem>()
+                        ).distinctBy { it.id }.map { playlist ->
+                            SearchItem(
+                                uri = "$PLAYLIST_PREFIX${playlist.id}",
+                                title = playlist.title,
+                                subtitle = labels.playlist,
+                                artworkUrl = playlist.thumbnail?.atSize(COVER_SIZE),
+                            )
+                        },
+                    podcasts = podcastResults.await().filterIsInstance<PodcastItem>().mapNotNull { show ->
                         val tile = toCatalogPlaylist(show) ?: return@mapNotNull null
                         SearchItem(
                             uri = tile.uri,
@@ -216,18 +244,10 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
                             artworkUrl = tile.artworkUrl,
                         )
                     },
-                    episodes = episodes.await().filterIsInstance<EpisodeItem>().map(::toCatalogTrack),
+                    episodes = episodeResults.await().filterIsInstance<EpisodeItem>().map(::toCatalogTrack),
                 )
             }
         }
-
-    /** One filtered fallback search. Keep the actual failure in Logcat. */
-    private suspend fun searchItems(query: String, filter: YouTube.SearchFilter): List<YTItem> =
-        YouTube.search(query, filter)
-            .onFailure { android.util.Log.w(LOG_TAG, "filtered search failed for '$query' (${filter.value}): $it") }
-            .map { result -> result.items }
-            .getOrDefault(emptyList())
-
     /**
      * The account's own playlists — empty until someone has signed in.
      *

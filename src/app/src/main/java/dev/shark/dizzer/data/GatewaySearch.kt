@@ -32,7 +32,16 @@ internal object GatewaySearch {
             JSONObject(raw).getJSONObject("data").getJSONObject("searchV2")
         }.getOrNull() ?: return null
 
-        val matches = search.items("tracksV2")
+        // If Spotify changes the inner section names, report an
+        // unavailable payload so SpotifyBackend can use its Web API fallback.
+        // A recognised section with an empty array remains a valid no-match.
+        val knownSections = listOf(
+            "tracksV2", "tracks", "artists", "artistsV2",
+            "albumsV2", "albums", "playlists", "podcasts", "episodes",
+        )
+        if (knownSections.none(search::has)) return null
+
+        val matches = search.items("tracksV2", "tracks")
         val lyricMatches = matches.mapNotNullTo(mutableSetOf()) { wrapper ->
             wrapper.optJSONArray("matchedFields")
                 ?.takeIf { fields ->
@@ -48,7 +57,7 @@ internal object GatewaySearch {
                 // section holds a match, and the match holds the track.
                 GatewayTracks.track(wrapper.optJSONObject("item")?.optJSONObject("data"), null)
             },
-            artists = search.items("artists").mapNotNull { wrapper ->
+            artists = search.items("artists", "artistsV2").mapNotNull { wrapper ->
                 val data = wrapper.optJSONObject("data") ?: return@mapNotNull null
                 SearchItem(
                     uri = data.uriOf("spotify:artist:") ?: return@mapNotNull null,
@@ -58,7 +67,7 @@ internal object GatewaySearch {
                         ?.optJSONObject("avatarImage").best(),
                 )
             },
-            albums = search.items("albumsV2").mapNotNull { wrapper ->
+            albums = search.items("albumsV2", "albums").mapNotNull { wrapper ->
                 val data = wrapper.optJSONObject("data") ?: return@mapNotNull null
                 SearchItem(
                     uri = data.uriOf("spotify:album:") ?: return@mapNotNull null,
@@ -96,8 +105,10 @@ internal object GatewaySearch {
     /** What Spotify calls a match on the words inside the song. */
     private const val LYRICS = "LYRICS"
 
-    private fun JSONObject.items(section: String): List<JSONObject> {
-        val items: JSONArray = optJSONObject(section)?.optJSONArray("items") ?: return emptyList()
+    private fun JSONObject.items(vararg sections: String): List<JSONObject> {
+        val items: JSONArray = sections.asSequence()
+            .mapNotNull { section -> optJSONObject(section)?.optJSONArray("items") }
+            .firstOrNull() ?: return emptyList()
         return (0 until items.length()).mapNotNull(items::optJSONObject)
     }
 

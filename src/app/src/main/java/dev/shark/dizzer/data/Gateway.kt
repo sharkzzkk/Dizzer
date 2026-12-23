@@ -376,9 +376,12 @@ class Gateway(private val keys: PathfinderKeys) {
      */
     suspend fun search(term: String, offset: Int = 0): String? {
         if (term.isBlank()) return null
-        keys.refresh()
         val quoted = org.json.JSONObject.quote(term)
         return runCatching {
+            // Refresh is part of the gateway request. If Spotify retires its
+            // current hash or the refresh endpoint is unavailable, the caller
+            // can still fall back to the registered Web API.
+            keys.refresh()
             query(
                 operation = "searchDesktop",
                 hash = keys.search,

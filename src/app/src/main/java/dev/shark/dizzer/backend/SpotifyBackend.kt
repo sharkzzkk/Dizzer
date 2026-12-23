@@ -90,16 +90,19 @@ class SpotifyBackend(private val container: DizzerApplication) : MusicBackend {
         offset: Int,
     ): SearchResults {
         val term = query.trim()
-        container.gateway.search(term, offset)
+        val gatewayResults = container.gateway.search(term, offset)
             ?.let { dev.shark.dizzer.data.GatewaySearch.parse(it, labels) }
-            ?.let {
-                searchNeedsSetup = false
-                return it
-            }
+
+        // Do not treat a malformed or empty gateway response as proof that a
+        // track does not exist. The user's registered Web API is the fallback.
+        if (gatewayResults != null && !gatewayResults.isEmpty) {
+            searchNeedsSetup = false
+            return gatewayResults
+        }
 
         if (!container.webApi.isReady) {
-            searchNeedsSetup = true
-            return SearchResults()
+            searchNeedsSetup = gatewayResults == null
+            return gatewayResults ?: SearchResults()
         }
         searchNeedsSetup = false
         return container.api.search(term, offset = offset).toResults(
