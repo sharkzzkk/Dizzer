@@ -248,6 +248,13 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
                 )
             }
         }
+    /** One filtered fallback search. Preserve failures in Logcat and return an empty list. */
+    private suspend fun searchItems(query: String, filter: YouTube.SearchFilter): List<YTItem> =
+        YouTube.search(query, filter)
+            .onFailure { android.util.Log.w(LOG_TAG, "filtered search failed for '$query' (${filter.value}): $it") }
+            .map { result -> result.items }
+            .getOrDefault(emptyList())
+
     /**
      * The account's own playlists — empty until someone has signed in.
      *
