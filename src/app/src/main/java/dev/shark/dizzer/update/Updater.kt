@@ -338,7 +338,7 @@ class Updater(context: Context) {
     companion object {
         private const val TAG = "Updater"
 
-        const val REPO = "sharkzzkk/DIZZER"
+        const val REPO = "sharkzzkk/Dizzer"
 
         /** Told apart from a network failure so the UI can offer the way out. */
         const val REASON_PERMISSION = "permission"

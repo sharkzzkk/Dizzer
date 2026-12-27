@@ -190,7 +190,7 @@ class PathfinderKeys(context: Context) {
 
         const val URL =
             "https://raw.githubusercontent.com/${dev.shark.dizzer.update.Updater.REPO}" +
-                "/master/pathfinder.json"
+                "/main/src/pathfinder.json"
 
         /** What was true when this version was built; see the note above. */
         const val DEFAULT_HOME =

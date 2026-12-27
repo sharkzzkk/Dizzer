@@ -2061,7 +2061,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 .onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
                     android.util.Log.e(TAG, "search page failed: ${chain(it)}", it)
-                    _search.value = _search.value.copy(loadingMore = false, exhausted = true)
+                    // A transient page failure is not proof that the catalogue
+                    // ended. Keep pagination retryable and show the real error
+                    // instead of turning the next page into "not found".
+                    _search.value = _search.value.copy(
+                        loadingMore = false,
+                        error = describe(it),
+                    )
                 }
         }
     }

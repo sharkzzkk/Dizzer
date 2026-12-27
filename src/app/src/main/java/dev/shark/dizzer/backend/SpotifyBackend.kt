@@ -105,7 +105,7 @@ class SpotifyBackend(private val container: DizzerApplication) : MusicBackend {
             return gatewayResults ?: SearchResults()
         }
         searchNeedsSetup = false
-        return container.api.search(term, offset = offset).toResults(
+        return container.api.search(term, limit = SEARCH_PAGE, offset = offset).toResults(
             artistLabel = labels.artist,
             albumLabel = labels.album,
             playlistLabel = labels.playlist,
@@ -452,6 +452,9 @@ class SpotifyBackend(private val container: DizzerApplication) : MusicBackend {
     }
 
     private companion object {
+        /** Keep Web API pages aligned with the gateway and the ViewModel offset. */
+        const val SEARCH_PAGE = 20
+
         /** The Web API's own maximum page size for playlist tracks. */
         /** What the playlist endpoints take a page at a time. */
         const val WEB_API_PAGE = 100

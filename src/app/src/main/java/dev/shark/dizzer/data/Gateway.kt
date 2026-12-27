@@ -2,6 +2,8 @@ package dev.shark.dizzer.data
 
 import dev.shark.dizzer.nativecore.NativeBridge
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -21,6 +23,9 @@ import kotlinx.coroutines.withContext
  * native/src/pathfinder.rs for the request itself.
  */
 class Gateway(private val keys: PathfinderKeys) {
+
+    /** The native gateway client is blocking and has shared engine state. */
+    private val queryMutex = Mutex()
 
     /** One page of the account's saved tracks; see [SavedTracks]. */
     suspend fun savedTracks(offset: Int): GatewayPage? = SavedTracks.parse(
@@ -660,14 +665,16 @@ class Gateway(private val keys: PathfinderKeys) {
     }
 
     private suspend fun query(operation: String, hash: String, variables: String): String =
-        withContext(Dispatchers.IO) {
-            NativeBridge.gatewayQuery(
-                operation,
-                hash,
-                variables,
-                java.util.Locale.getDefault().language,
-                keys.appVersion,
-            )
+        queryMutex.withLock {
+            withContext(Dispatchers.IO) {
+                NativeBridge.gatewayQuery(
+                    operation,
+                    hash,
+                    variables,
+                    java.util.Locale.getDefault().language,
+                    keys.appVersion,
+                )
+            }
         }
 
     private companion object {
