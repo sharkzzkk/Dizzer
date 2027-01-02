@@ -214,7 +214,28 @@ object LyricsLibrary {
      * is already known instead of asking all over again. Kept for the last
      * few songs of the session.
      */
-    private val surveys = android.util.LruCache<String, Map<LyricsSource, kotlinx.coroutines.Deferred<Lyrics?>>>(16)
+    private val surveys =
+        object : android.util.LruCache<String, Map<LyricsSource, kotlinx.coroutines.Deferred<Lyrics?>>>(16) {
+            // A survey dropped to make room is still asking: its calls live in
+            // `scope`, not in whoever opened it, so eviction alone never stopped
+            // them and they ran on until ASK_TIMEOUT_MS. Skipping through more
+            // songs than this holds then left a tail of requests for songs
+            // nobody is listening to any more — and because LrcLib is asked
+            // under one global lock with a gap between calls, that tail delayed
+            // the words for the song actually playing. Cancelled here so a
+            // survey stops the moment it stops being reachable.
+            override fun entryRemoved(
+                evicted: Boolean,
+                key: String,
+                oldValue: Map<LyricsSource, kotlinx.coroutines.Deferred<Lyrics?>>,
+                newValue: Map<LyricsSource, kotlinx.coroutines.Deferred<Lyrics?>>?,
+            ) {
+                // Not when put() handed back the very same survey: that is the
+                // one still in the cache.
+                if (newValue === oldValue) return
+                oldValue.values.forEach { it.cancel() }
+            }
+        }
 
     private fun surveyKey(query: LyricsQuery): String =
         "${query.uri}\n${same(query.title)}\n${same(query.artist)}\n${query.durationMs.coerceAtLeast(0L) / 1_000L}"
